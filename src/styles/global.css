@@ -198,13 +198,9 @@
 :root {
   --page-max: 1200px;
   --page-gutter: 0px;
-  /* Space above the nav row inside the 80px sticky header: Figma puts the nav
-     41px down on the Projects page and 56px down on the other pages. */
+  /* Space above the nav row inside the 80px header. The nav sits 41px from the
+     top of the page everywhere, matching the Projects page. */
   --nav-top: 41px;
-}
-/* About: a plain 1200px column with the nav 56px down, as in Figma. */
-body[data-page="about"] {
-  --nav-top: 56px;
 }
 @media (min-width: 64rem) {
   /* Home / Projects: 990px column, 176px gutter (152px label column + 24px gap). */
@@ -225,7 +221,6 @@ body[data-page="about"] {
     --page-max: 1200px;
     --page-gutter: 300px;
     --bottom-gap: 37px;
-    --nav-top: 56px;
   }
   body[data-page="case-study"][data-section="overview"] {
     --page-gutter: 0px;
@@ -296,6 +291,11 @@ body[data-page="about"] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Clicking a section in the About page's side nav glides to it instead of
+     jumping. (The case-study pages set the same for their own side nav.) */
+  html:has(body[data-page="about"]) {
+    scroll-behavior: smooth;
+  }
   [data-animate] {
     opacity: 0;
   }
@@ -345,7 +345,8 @@ html[data-theme-sweep-direction="dark"]::view-transition-new(root) {
    be pulled out of the root snapshot and cross-fade instead of sweeping with
    the rest of the page, so drop the names while the sweep runs. */
 html[data-theme-sweep-direction] .vt-top-nav-links,
-html[data-theme-sweep-direction] .vt-top-nav-actions {
+html[data-theme-sweep-direction] .vt-top-nav-actions,
+html[data-theme-sweep-direction] .vt-project-bar {
   view-transition-name: none;
 }
 .vt-top-nav-links {
@@ -353,6 +354,31 @@ html[data-theme-sweep-direction] .vt-top-nav-actions {
 }
 .vt-top-nav-actions {
   view-transition-name: top-nav-actions;
+}
+
+/* The Projects page's icon bar is persisted across navigations and slides to
+   show the new selection with a CSS transition. Left in the page snapshot, the
+   router's cross-fade shows the OLD snapshot of the bar (at its old position)
+   fading out over the LIVE bar sliding into place: a "double vision" of the
+   icons that then pops. Giving the bar its own layer lets us show only the live
+   one.
+
+   BaseLayout sets data-swap-in-place on <html> for Projects-to-Projects
+   navigations, which is exactly when the bar exists in both the old and new
+   page. Then the old copy is hidden and the new one isn't faded in. When the
+   bar is only on one side (arriving at or leaving the Projects page) it keeps
+   the default fade. */
+.vt-project-bar {
+  view-transition-name: project-bar;
+}
+html[data-swap-in-place]::view-transition-old(project-bar) {
+  display: none;
+}
+html[data-swap-in-place]::view-transition-new(project-bar) {
+  animation: none;
+}
+html[data-swap-in-place]::view-transition-group(project-bar) {
+  animation: none;
 }
 
 @keyframes theme-sweep-up {

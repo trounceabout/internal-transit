@@ -109,6 +109,7 @@ const actions: NavAction[] = [
     ? [
         {
           label: "Previous project",
+          shortLabel: "Previous",
           detail: prev.name.replace(/^Project\s+/, ""),
           shortcut: "z",
           href: `/projects/${prev.slug}`,
@@ -119,6 +120,7 @@ const actions: NavAction[] = [
     ? [
         {
           label: "Next project",
+          shortLabel: "Next",
           detail: next.name.replace(/^Project\s+/, ""),
           shortcut: "x",
           href: `/projects/${next.slug}`,

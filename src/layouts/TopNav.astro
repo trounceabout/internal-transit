@@ -5,6 +5,7 @@
 //        aria-current="page".
 // Right: links to GitHub, Discord and LinkedIn, the theme toggle (moon in dark
 //        mode, sun in light mode), and a live local date + time at the far end.
+//        The nav row sits 41px from the top of the page on every page.
 //        Each icon has a CSS tooltip (see "Tooltips" in global.css).
 //
 // The header is a normal block at the top of the page: it is NOT sticky.
@@ -60,9 +61,10 @@ const navItems = [
       }
     </nav>
 
-    <!-- Social links, the theme toggle, then the date/time at the far right,
-         all 8px apart (gap-2). -->
-    <div class="vt-top-nav-actions flex items-center gap-2">
+    <!-- Right-hand group: the social icons (8px apart), the theme toggle and
+         the date/time, with 16px between each of those three. Inside the
+         clock, the date and the time are 8px apart. -->
+    <div class="vt-top-nav-actions flex items-center gap-4">
       <SocialLinks class="gap-2" />
       <!-- The tooltip text comes from the .theme-toggle rules in global.css
            (it flips with the theme, so no JS is needed to keep it in sync). -->
@@ -77,14 +79,18 @@ const navItems = [
         <MoonStar width={16} height={16} className="hidden dark:block" />
         <Sun width={16} height={16} className="block dark:hidden" />
       </button>
-      <!-- Filled in by the script below. min-w reserves the width so the
-           icons next to it don't shift when the text first appears; text-right
-           keeps its right edge flush with the page edge as the digits change.
-           Hidden on phones, where there isn't room for it beside the icons. -->
+      <!-- The two spans are filled in by the script below. min-w reserves the
+           width so the icons next to it don't shift when the text first
+           appears; justify-end keeps the right edge flush with the page edge as
+           the digits change. Hidden on phones, where there isn't room for it
+           beside the icons. -->
       <time
         data-clock
-        class="font-plex-sans text-portfolio-muted hidden min-w-[4.625rem] text-right text-xs tabular-nums sm:block"
-      ></time>
+        class="font-plex-sans text-portfolio-muted hidden min-w-[4.625rem] items-center justify-end gap-2 text-xs tabular-nums sm:flex"
+      >
+        <span data-clock-date></span>
+        <span data-clock-time></span>
+      </time>
     </div>
   </div>
 </header>
@@ -129,7 +135,7 @@ const navItems = [
   });
 
   // ─── Live clock ──────────────────────────────────────────────────────────
-  // Local date + 24-hour time, e.g. "Nov 24 11:37".
+  // Local date and 24-hour time, shown as two parts: "Nov 24" and "11:37".
   const dateFormat = new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
@@ -142,9 +148,13 @@ const navItems = [
 
   function renderClock() {
     const now = new Date();
-    const text = `${dateFormat.format(now)} ${timeFormat.format(now)}`;
+    const date = dateFormat.format(now);
+    const time = timeFormat.format(now);
     document.querySelectorAll<HTMLElement>("[data-clock]").forEach((el) => {
-      el.textContent = text;
+      const dateEl = el.querySelector("[data-clock-date]");
+      const timeEl = el.querySelector("[data-clock-time]");
+      if (dateEl) dateEl.textContent = date;
+      if (timeEl) timeEl.textContent = time;
     });
   }
 

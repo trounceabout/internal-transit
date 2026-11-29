@@ -119,7 +119,13 @@ const keyName = shortcut?.toLowerCase();
         label
       )
     }
-    {detail && <span class="action-detail"> {detail}</span>}
+    {
+      detail && (
+        // The detail (a project name) is dropped on narrow screens, where the
+        // short label already has to fit three buttons in one row.
+        <span class="action-detail max-sm:hidden"> {detail}</span>
+      )
+    }
   </span>
 </Tag>
 
