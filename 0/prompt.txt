@@ -1,0 +1,23 @@
+Go ahead and push the changes up
+
+---
+
+And update the PR description
+
+---
+
+Can you list out all the changes I should review, please?
+
+---
+
+* Let's adjust the nav top padding to 40px. 41px was a mistake, just eyeballing it in figma
+* Change the clock to am/pm
+* The names dropping out of the buttons on smaller viewports is very nice, but can we make it transition smoother? Right now it's instant
+* The scroll of the icons on the projects page is much smoother, but it's very fast. Can we slow it down a bit, maybe try 500ms (.5s)?
+* The shadow on hover feels delayed. It's mostly caused by the fact that it darkens the interior of the icon, but only .5-1s after you hover. Also, the shadow is barely visible, it might be too subtle. The shadows in dark mode are a bit subtle all around; we may need to research better dark mode shadows
+* Tabbing through the projects page mostly works now, but for some reason it won't focus the back button. And shift tabbing to go back an action doesn't work. Also, tabbing through a project page doesn't work
+* The visuals for example 2 and 3 within Undercurrent aren't quite right. What I meant was getting rid of the padding inside the box that the visuals are in, not outside of that
+* We need to change the captions on the visuals inside the Approach section of Watchtower to match the new ones we used in Ping (the before and after styling and positioning)
+
+
+Everything I didn't mention directly checks out
