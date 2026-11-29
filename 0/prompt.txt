@@ -1,0 +1,20 @@
+Push to PR
+
+---
+
+Decisions for CRT and button sounds:
+
+* Should be on by default, 50% strength
+* Let's change the top bar. Swap out the theme switcher with a settings button instead (and change the order): https://www.figma.com/design/yQsyiiyNzkw04y8TR6UCcK/Examples?node-id=56-11907&t=EBkAmRDhsYQ71pbp-11. And here is the popover that should show up when that new button is clicked:https://www.figma.com/design/yQsyiiyNzkw04y8TR6UCcK/Examples?node-id=105-4900&t=EBkAmRDhsYQ71pbp-11
+* Let's do CRT everywhere until to test it
+* Only mouse use, and only on click. Let's keep it on button only for now
+* Let's go wit halo-soft
+* See the second bullet above
+
+---
+
+Yes to all three, start Dark, no pitch variation
+
+---
+
+Start stacked
