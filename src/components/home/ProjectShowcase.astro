@@ -68,6 +68,9 @@ const after =
   style="max-width: calc(var(--page-max) + 3rem);"
   class="mx-auto w-full px-6 pt-[70px]"
 >
+  <!-- (The bar's top/bottom padding, cancelled by negative margins, gives the
+       tiles' hover lift and shadow room: below lg the bar scrolls sideways, and
+       a scrolling box also clips vertically, which cut the shadow off.) -->
   <!-- Icon bar. Persisted across navigations (see the header comment). From lg
        up its left padding is the page gutter, which lines the first tile up with
        the text column below; on smaller screens it just scrolls sideways. -->
@@ -76,7 +79,7 @@ const after =
     aria-label="Projects"
     data-project-bar
     style={`--bar-shift: ${barShift}px;`}
-    class="project-bar vt-project-bar -mx-6 flex items-center gap-6 overflow-x-auto px-6 lg:overflow-x-clip lg:pl-[calc(1.5rem+var(--page-gutter))]"
+    class="project-bar vt-project-bar -mx-6 -mt-4 -mb-8 flex items-center gap-6 overflow-x-auto px-6 pt-4 pb-8 lg:overflow-x-clip lg:pl-[calc(1.5rem+var(--page-gutter))]"
   >
     {
       projects.map((project, index) => {
