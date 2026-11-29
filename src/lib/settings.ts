@@ -57,6 +57,12 @@ export function getCrt(): number {
 // global.css; the data-crt attribute is what shows or hides them.
 export function applyCrt(percent: number) {
   const root = document.documentElement;
+  // The colour fringing's strength lives inside its SVG filter (see
+  // CrtOverlay.astro): the cube of the strength, so it only shows near the top.
+  const mix = document.querySelector("[data-crt-mix]");
+  const fringe = (percent / 100) ** 3;
+  mix?.setAttribute("k2", String(fringe));
+  mix?.setAttribute("k3", String(1 - fringe));
   root.style.setProperty("--crt", String(percent / 100));
   root.toggleAttribute("data-crt", percent > 0);
 }

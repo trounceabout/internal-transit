@@ -42,7 +42,22 @@
       <feOffset in="blue" dx="1" dy="0" result="blueShifted"></feOffset>
       <feBlend in="redShifted" in2="green" mode="screen" result="redGreen"
       ></feBlend>
-      <feBlend in="redGreen" in2="blueShifted" mode="screen"></feBlend>
+      <feBlend in="redGreen" in2="blueShifted" mode="screen" result="aberrated"
+      ></feBlend>
+      <!-- How much of the fringing shows: result = k2 * fringed + k3 * original.
+           The strength (cube of --crt, so it only shows near the top of the
+           slider) is set here from script (setAberration in settings.ts) rather
+           than as layer opacity: a backdrop-filter layer that also has opacity
+           must be drawn off-screen and faded every frame, which is slow. -->
+      <feComposite
+        data-crt-mix
+        in="aberrated"
+        in2="SourceGraphic"
+        operator="arithmetic"
+        k1="0"
+        k2="0"
+        k3="1"
+        k4="0"></feComposite>
     </filter>
   </svg>
   <div class="crt-layer crt-aberration"></div>
@@ -50,3 +65,18 @@
   <div class="crt-layer crt-grade"></div>
   <div class="crt-layer crt-vignette"></div>
 </div>
+
+<script is:inline>
+  // First paint: set the fringing strength from the saved --crt (settings.ts
+  // keeps it up to date after that). This element is persisted, so it runs once.
+  (function () {
+    var s = parseFloat(
+      document.documentElement.style.getPropertyValue("--crt"),
+    );
+    var mix = document.querySelector("[data-crt-mix]");
+    if (!mix || isNaN(s)) return;
+    var m = s * s * s;
+    mix.setAttribute("k2", String(m));
+    mix.setAttribute("k3", String(1 - m));
+  })();
+</script>

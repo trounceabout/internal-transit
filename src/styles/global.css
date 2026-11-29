@@ -554,6 +554,12 @@ html[data-swap-in-place]::view-transition-group(project-bar) {
    everything, dialogs included, because it is "the screen", and let all clicks
    through. At 0 there is no data-crt attribute and nothing is rendered: these
    are full-window backdrop-filters, which are not free. */
+/* Isolating <body> keeps the blend and backdrop filters below compositing
+   against the page only, not the whole window (buttons.joshwcomeau.com does the
+   same with an isolated wrapper). */
+body {
+  isolation: isolate;
+}
 .crt {
   display: none;
 }
@@ -572,28 +578,23 @@ html[data-crt] .crt {
   z-index: 9999;
   pointer-events: none;
 }
-/* Colour fringing. The filter is always fully applied; the layer's opacity (the
-   cube of the strength, so it only really shows near the top of the slider)
-   decides how much of it is mixed over the page. */
+/* Colour fringing. The strength is mixed inside the SVG filter itself (see
+   CrtOverlay.astro), so this layer has no opacity of its own. */
 .crt-aberration {
   -webkit-backdrop-filter: url(#crt-aberration);
   backdrop-filter: url(#crt-aberration);
-  opacity: calc(var(--crt, 0) * var(--crt, 0) * var(--crt, 0));
 }
-/* Scanlines: a 1px dark line every 2px, up to 30% strength. This used to be
-   `mix-blend-mode: hard-light`, which multiplies the page by the line colour
-   (a dark line makes whatever is under it darker); that blend mode made Safari
-   stop delivering mouse events to the page, so it is done with plain black
-   instead. Black at 88% gives the same darkening as that multiply (the old
-   line colour was about 6% lightness, i.e. a 0.12 multiplier). A near-black
-   colour would not do: on a dark page it is as light as the page, so the lines
-   would barely show. */
+/* Scanlines: 1px dark, 1px light, up to 30% strength, with the hard-light blend
+   from the original effect. Blends are only safe here because <body> is its own
+   isolated stacking context (above): without that, in Safari this layer made
+   the page stop receiving mouse events. */
 .crt-scanlines {
   background: repeating-linear-gradient(
     to bottom,
-    rgb(0 0 0 / 0.88) 0px 1px,
-    transparent 1px 2px
+    hsl(210deg 15% 6% / 1) 0px 1px,
+    hsl(210deg 15% 50% / 0.75) 1px 2px
   );
+  mix-blend-mode: hard-light;
   opacity: calc(var(--crt, 0) * 0.3);
 }
 /* A slight boost to saturation, contrast and brightness. */
