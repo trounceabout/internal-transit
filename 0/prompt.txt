@@ -1,0 +1,5 @@
+Push to PR
+
+---
+
+It is fixed, but the scan line effect is noticeably less good. is there another way to pull off the effect that has the same level of quality as the hard light blend mode?
