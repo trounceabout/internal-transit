@@ -1,0 +1,17 @@
+I'd like to see it locally first so we can fine tune. Which server should I use?
+
+---
+
+Uh oh, the local server has problems once I switch to a different project preview. There's a pretty substantial input lag from then on out
+
+---
+
+Why do none of these problems occur on https://buttons.joshwcomeau.com if we're using the same implementation of the effect?
+
+---
+
+Can you view this repo? https://github.com/joshwcomeau/button-sounds/tree/main/site It looks like the site is housed there, so you may be able to get some deeper insight into the implementation
+
+---
+
+Yes, try it
