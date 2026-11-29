@@ -69,14 +69,6 @@ const marker = { [navAttr]: "" };
       display: none;
     }
   }
-  /* The case-study bar belongs just under the header (5rem tall, no longer
-     sticky) when the page is at the top, then pins to the top edge as you
-     scroll. Its natural position is moved down by the header's height, and the
-     same amount is taken back from the bottom margin so the content below
-     doesn't move. */
-  .mobile-bar:not(.mobile-bar--flow) {
-    margin: 5rem -1.5rem calc(-2.75rem - 5rem);
-  }
   .mobile-bar--flow {
     margin-bottom: 1rem;
   }

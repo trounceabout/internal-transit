@@ -26,11 +26,11 @@ export function initCaseStudy() {
   const sections = [...root.querySelectorAll<HTMLElement>("[data-section]")];
   const subItems = [...root.querySelectorAll<HTMLElement>("[data-sub]")];
   const subnav = document.querySelector<HTMLElement>("[data-subnav]");
-  // Top-level links appear twice: in the desktop side nav and in the mobile
-  // chip bar (only one is visible at a time). Keep both in sync.
+  // Top-level links in the side nav (it is hidden below the lg breakpoint, so
+  // small screens have no section nav on case studies).
   const sectionLinks = [
     ...document.querySelectorAll<HTMLElement>(
-      "[data-subnav] [data-section-link], [data-subnav-mobile] [data-section-link]",
+      "[data-subnav] [data-section-link]",
     ),
   ];
   const subLinks = subnav
@@ -53,15 +53,6 @@ export function initCaseStudy() {
     sectionLinks.forEach((link) => {
       const isCurrent = link.dataset.sectionLink === id;
       link.setAttribute("aria-current", String(isCurrent));
-      // In the mobile chip bar, slide the row so the current chip stays in
-      // view (scrolling the bar itself, never the page).
-      const bar = link.closest<HTMLElement>("[data-subnav-mobile]");
-      if (isCurrent && bar) {
-        bar.scrollTo({
-          left: link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2,
-          behavior: "smooth",
-        });
-      }
     });
     // Bottom-nav actions that only apply to certain sections.
     bottomActions.forEach((el) => {

@@ -16,7 +16,6 @@ import SubNav from "@/components/case-study/SubNav.astro";
 import Overview from "@/components/case-study/Overview.astro";
 import Walkthrough from "@/components/case-study/Walkthrough.astro";
 import Gallery from "@/components/case-study/Gallery.astro";
-import MobileSectionBar from "@/components/MobileSectionBar.astro";
 import type { NavAction } from "@/layouts/BottomNav.astro";
 import type { ComponentType, SVGProps } from "react";
 
@@ -87,15 +86,6 @@ const colorVars = {
   ...(badgeColor ? { "--badge-color-light": badgeColor } : {}),
   ...(badgeColorDark ? { "--badge-color-dark": badgeColorDark } : {}),
 };
-
-// Chips for the small-screen section bar (top-level sections only; the side
-// nav's Deep dive sub-items are desktop-only).
-const sectionChips = [
-  { id: "overview", label: "Overview" },
-  { id: "deep-dive", label: "Deep dive" },
-  ...(hasWalkthrough ? [{ id: "walkthrough", label: "Walkthrough" }] : []),
-  ...(hasGallery ? [{ id: "gallery", label: "Gallery" }] : []),
-];
 
 // Loom share URLs (loom.com/share/<id>) don't render embedded — the player
 // requires the /embed/<id> path. Only needed here for the preconnect hints.
@@ -172,7 +162,6 @@ const actions: NavAction[] = [
     </aside>
 
     <div class="min-w-0">
-      <MobileSectionBar items={sectionChips} navAttr="data-subnav-mobile" />
       <section
         id="overview"
         data-section="overview"
@@ -210,7 +199,7 @@ const actions: NavAction[] = [
           <section
             id="walkthrough"
             data-section="walkthrough"
-            class="case-section"
+            class="case-section case-section--walkthrough"
           >
             <Walkthrough loomUrl={loomUrl} name={name} />
           </section>
@@ -533,9 +522,8 @@ const actions: NavAction[] = [
   }
   .case-section {
     min-height: 100dvh;
-    /* Top: room for the sticky header, plus the section chip bar on small
-       screens (below lg, where the side nav is replaced by that bar). Bottom:
-       room for the fixed action bar. */
+    /* Top: room for the header that the page pulls under it. Bottom: room for
+       the fixed action bar. */
     padding-top: 8.5rem;
     padding-bottom: 8rem;
   }
@@ -545,6 +533,11 @@ const actions: NavAction[] = [
     .case-section {
       padding-top: 10rem;
     }
+  }
+  /* The walkthrough is just a video, so it doesn't need to fill the screen like
+     the other sections do: let it be as tall as its content. */
+  .case-section--walkthrough {
+    min-height: 0;
   }
 
   /* The Overview is a full-width title slide, not part of the 900px reading
