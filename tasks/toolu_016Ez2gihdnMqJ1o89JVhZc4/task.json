@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_016Ez2gihdnMqJ1o89JVhZc4",
+  "agent_id": "ab371e14eb4b727e3",
+  "subagent_type": "Explore",
+  "task_description": "Explore case-study content components",
+  "token_usage": {
+    "input_tokens": 86,
+    "cache_creation_tokens": 183525,
+    "cache_read_tokens": 5478929,
+    "output_tokens": 35412,
+    "api_call_count": 43
+  },
+  "started_at": "2026-11-29T11:31:13.426557-05:00",
+  "completed_at": "2026-11-29T11:37:56.731609-05:00"
+}

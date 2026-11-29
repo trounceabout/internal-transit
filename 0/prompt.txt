@@ -1,0 +1,574 @@
+We have quite a lot of work to do on this polish pass. We'll be working off of staging (it contains a redesign that'll be going out soon). Here's all the feedback for this round:
+
+<pasted_content id="f09d">
+* The top nav was never meant to be sticky. It should just exist at the top of the screen
+* Tooltips on social icon links
+* Tooltip on the theme switcher
+* Bottom nav is too far down on the projects page. Let’s make it 80px below the rest of the content instead of tied to the bottom of the viewport (specifically on this page)
+* The scroll animation between projects is wonky. Let’s keep the icons the same size and just hide the text (https://www.figma.com/design/yQsyiiyNzkw04y8TR6UCcK/Examples?node-id=56-11907&t=EBkAmRDhsYQ71pbp-11)
+* There’s also a strange blinking of the project preview content during the change from one to another
+* We appear to have broken tab focus on our actions. The only one that seems to work is the theme switcher. We need the arrow keys and traditional tabbing to work
+* Pressing W to go to the walkthrough is awkward, it takes you to the page then scrolls. Let’s bring back the modal overlay for those, specifically on this page. If someone presses W when previewing a project on the Projects page, the walkthrough should open in a dialog like it used to
+* The descenders in our title are getting cut off when initially loading in. After a second, they appear normal
+* Let’s move the clock to the end of the grouping on the right side, and make the space between them 8px
+* The images in the deep dive should expand to larger version like they did previously
+* The loops are missing from the examples sections on ping and watchtower
+* We’re missing a loop in the gallery of watchtower as well
+* We’re getting janky wrapping on the Bandwidth module within example 1 of Watchtower. As the numbers change on hover, it’s snapping back and forth because some of the inbetween values are too wide. Let’s decrease the gap between highlights from 300 to 200
+* The total highlight in bandwidth is also wrong. MB should still be top aligned with the number
+* The gallery images don’t expand properly, they just use the same small version from the grid. They should expand into the large version of the images. We also need the loops to do the same, so they should have the same click to expand ability
+* Alongside the next project button, there should be a previous project button (https://www.figma.com/design/yQsyiiyNzkw04y8TR6UCcK/Examples?node-id=64-5019&t=EBkAmRDhsYQ71pbp-11)
+* A lot of the animations in general feel janky. We need to smooth them out
+* Increase the size of the numbers within the Examples titles to 20 (the same as the title text)
+* Scrolling up from Walkthrough to deep dive takes you all the way back to the top of that section. it should land you at the bottom and not auto scroll back up
+* I still can’t view postscript on any of the deep dives between it snaps to walkthrough as soon as I hit it
+* In general, the scroll snap is too aggresive. If I even touch my scroll wheel like looking at the overview inside a project, it snaps me to the deep dive. We either need to tune it to require more scroll “force” or drop it entirely
+* Let’s have the bottom nav align with the top nav instead of the body (here’s an updated example https://www.figma.com/design/yQsyiiyNzkw04y8TR6UCcK/Examples?node-id=64-5019&t=EBkAmRDhsYQ71pbp-11)
+* Let’s make the icons in the hero of the project pages bigger, from 24×24 to 32×32 (icon within to be 20×20)
+* Let’s change the subnav within projects (side bar with overview, deep dive, etc) to be the same size as the on on the about page
+* Once all buttons loose focus, the only way to get the arrow key functionality back is to hover an action. Can we make it so that pressing any arrow key refocuses the originally focused action?
+* Right now, the top nav instantly expands when you go from the projects page to a specific project page. Can we have that transition more smoothly, or is that not possible because they’re two separate pages?
+* Let’s add a little more padding below the the bottom nav elements. Right now, it ends up being 10px. Let’s try 24px
+* Let’s decouple the problem and the solution. I don’t really like the design of them in this new format, but want to tackle redesigning them later
+* The theme choices in the example block of example 1 within Undercurrent don’t wrap when the viewport gets smaller, they should
+* For example 2 in the same project, we need to make it better on small screens. Let’s try having it go edge to edge on small viewports (remove the inner padding). Same with example 3
+* The extra properties in the card within the hero of Watchtower wrap when they aren’t supposed to
+</pasted_content id="f09d">
+
+---
+
+<task-notification>
+<task-id>a59ef64a874ab0822</task-id>
+<tool-use-id>toolu_01W5Pvoia9KzX3heC3oSZvGH</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-trounceabout-Repos-Personal-internal-transit/c1fe89f6-bb3d-4899-aad4-51085ef6dc0b/tasks/a59ef64a874ab0822.output</output-file>
+<status>completed</status>
+<summary>Agent "Explore Watchtower and Undercurrent demos" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>All seven items are researched below. Nothing was edited and nothing was run in a browser, so every proposed change is untested.
+
+## Where the Example blocks live
+
+- Each Example is a `&lt;LabeledRow&gt;` followed by a sandbox, inside a `&lt;section class="ping-section"&gt;`. In `undercurrent.mdx` that is lines 85-127, with the sandboxes at lines 97, 110 and 125. The numbering follows reading order: Example 1 is `UndercurrentSandbox`, Example 2 is `ThemeRevealSandbox`, Example 3 is `DocsViewerSandbox`.
+- In `watchtower.mdx`, Example 1 is `WatchtowerModulesSandbox` (line 127) and Example 3 is `TerminalConversation` (line 151). `ThemeRevealSandbox` is imported at line 46 but never used there.
+- There is no shared Example wrapper component. Each sandbox draws its own border, radius and padding.
+- The only horizontal inset comes from the page container in `src/layouts/ProjectLayout.astro:143`: `mx-auto -mt-20 w-full max-w-[1248px] px-6 lg:grid ...`. That is 24px at every width. `.ping-section` has only vertical padding (lines 286-289), and `.case-section` has none sideways.
+- `BaseLayout.astro:88` has `overflow-x-hidden` on the body, so negative-margin bleeds will not cause a horizontal scrollbar.
+
+## 1. Bandwidth gap 300 to 200
+
+- **The value:** `src/components/watchtower-demo/BandwidthCard.tsx:64`. The row is `flex flex-wrap items-start gap-[var(--wt-demo-space-300)] p-[var(--wt-demo-space-200)]`.
+- **What "300" is:** a token, not a px literal. `--wt-demo-space-300` is 24px (`src/styles/watchtower-demo.css:77`), and `--wt-demo-space-200` is 16px (line 76).
+- **How it works now:**
+  - The three `StatHighlight`s (Incoming, Outgoing, Total) sit in a wrapping flex row.
+  - Each value span is `whitespace-nowrap` at 32px (`StatHighlight.tsx:62-71`), with no `tabular-nums` and no reserved width.
+  - On hover the values change length. `formatMB` (`BandwidthCard.tsx:19-22`) switches to GB at 1000 and always uses `toFixed(2)`. The percent text and the "New" label also change width.
+  - When the row's total width exceeds the card, the third item wraps and the row gets taller.
+  - The card has a fixed height (`h-71.25` in `WatchtowerModulesSandbox.tsx:23`) and the chart is `flex-1`, so the chart resizes.
+- **Change:** `BandwidthCard.tsx:64` becomes `gap-[var(--wt-demo-space-200)]`. That saves only 8px per gap, 16px across the two gaps, so it may not be enough on its own.
+- **Optional extras:**
+  - Add `tabular-nums` to the value span at `StatHighlight.tsx:63`.
+  - Use `flex-nowrap` on `BandwidthCard.tsx:64` at `lg:` and above (where the card is only about 450px wide).
+  - Give the row a `min-h` so the chart never resizes.
+- **Same token elsewhere:** `NetworkSpeedCard.tsx:73` uses the same gap. Change it too if you want the two cards to match. Nothing else uses `space-300` in this folder.
+
+## 2. Total highlight: "MB" unit not top-aligned
+
+- **Cause:** `StatHighlight.tsx:62` is `flex w-full items-center`, and the extras column at line 74 is `flex flex-col items-start justify-center`.
+  - The number is a 30px line box.
+  - Incoming and Outgoing have a unit plus a change row, about 40px tall. Centred in the row, the unit ends up at or above the top of the number.
+  - Total passes only `unit` (`BandwidthCard.tsx:83-88`), so `hasChange` is false. The column is just the 16px unit, centred vertically against the number (about 7px down), so it floats mid-height.
+- **Fix, in `StatHighlight.tsx`:**
+  - Make the extras wrapper at line 74 top-aligned when there is no change row, for example `className={... + (hasChange ? "" : " self-start")}`. Alternatively use `items-start` on line 62 and `justify-start` on the column.
+  - The 32px digit tops sit about 3-4px below the 30px line-box top. Add a small `mt-[2px]` to `mt-[4px]` and eyeball it so the unit's cap line matches the digit tops.
+  - This also fixes a related case: any card where the change is `undefined` loses its change row, for example hovering the first point where `computeChange` returns `undefined` for `index &lt; 1`. The unit currently jumps to the centre there too.
+  - Other cards (CPU, RAM, Disk) always pass a change, so they are unaffected.
+
+## 3. Undercurrent Example 1: theme choices don't wrap
+
+- **File:** `src/components/undercurrent-demo/UndercurrentSandbox.tsx:34`: `&lt;div className="flex items-center gap-4"&gt;`. Each button is `shrink-0` (line 43), so the row overflows rather than wrapping.
+- **Change:** `flex flex-wrap items-center justify-center gap-4`. Optionally use `gap-y-3`.
+- **Animation caveat:** the buttons use `layout` (line 40), and the icon span animates `width` while also having `layout` (lines 53-66). Wrapping changes layout positions, so this may look slightly odd while a button toggles. See item 7.
+
+## 4. Edge-to-edge on small screens (Examples 2 and 3)
+
+**Example 2: `ThemeRevealSandbox.tsx`**
+- The frame at line 191 is `uc-demo relative mt-10 w-full overflow-hidden rounded-lg border select-none`.
+- The inner layers at lines 201 and 213 are `... w-full pt-10 pr-10 pl-10`. Both layers are rendered twice, so both must change together or the reveal will misalign.
+
+**Example 3: `DocsViewerSandbox.tsx`**
+- The frame at line 58 is `uc-demo relative mt-10 h-145 w-full overflow-hidden rounded-lg border`.
+- The inner wrapper at line 61 is `flex h-full flex-col pt-10 pr-10 pl-10`.
+- The `Tabs.Root` at line 65 is `rounded-t-lg border border-b-0`. For edge-to-edge, add `max-sm:rounded-t-none max-sm:border-x-0`, and `max-sm:border-t-0` if the frame already draws that edge.
+- Line 119 has `p-6 sm:p-8`, which is fine to keep.
+
+**Proposed change, applied to the frame:**
+- Add `max-sm:-mx-6 max-sm:w-auto max-sm:rounded-none max-sm:border-x-0`.
+- Remove `w-full` for the small case, because `w-full` plus a negative margin shifts the box instead of widening it. Alternatively use `max-sm:w-[calc(100%+3rem)]`.
+- The `-mx-6` cancels the `px-6` at `ProjectLayout.astro:143`. Tailwind 4's `max-sm:` is below 40rem. That also matches the `sm:` breakpoint used by `--ping-card-padding` at `ProjectLayout.astro:259`.
+
+**Proposed change, applied to the inner padding:**
+- Change `px-10` to `max-sm:px-0` (or `max-sm:px-4`) on the inner wrappers.
+- Consider `max-sm:pt-0` or `max-sm:pt-6` too.
+
+**Extra notes:**
+- `handlePan` (lines 153-162) uses `getBoundingClientRect`, so it will keep working at the new width.
+- `TerminalConversation.tsx:186-187` has the identical `pt-10 pr-10 pl-10` and `rounded-lg border` pattern. It is Watchtower's Example 3, so apply the same change if you want parity.
+- `UndercurrentSandbox.tsx:27` (Example 1) is `rounded-xl border ... p-6`, if you want it edge-to-edge as well.
+
+## 5. Watchtower hero card: stats wrap
+
+- **File:** `src/components/case-study/hero/WatchtowerCpuCard.astro`. It uses nothing from `watchtower-demo`.
+- **What wraps:** the User / System / I/O wait / Idle row.
+  - `.cpu-stats` (lines 145-154) has `display:flex; flex-wrap:wrap; gap:15.306px; font-size:21px`, inside a fixed 597.9px card with 33.77px side padding, so about 530px of content width.
+  - Line 63 deliberately inserts `&lt;span class="cpu-break" /&gt;` before the fourth stat, with the comment "Figma's row wraps after 'I/O wait 9% •'". `.cpu-break` (lines 156-160) is `flex-basis:100%; margin:-15.306px 0 0`, which forces "Idle" onto its own line.
+  - Even without the forced break, `flex-wrap:wrap` could wrap it naturally; my rough estimate of the row's natural width is about 540px, slightly over 530. That is not measured.
+- **Fix:**
+  1. Delete line 63 and the `.cpu-break` rule.
+  2. Set `.cpu-stats` to `flex-wrap:nowrap`.
+  3. Check that the row fits in about 530px. If it doesn't, reduce the gap or the font size slightly, or the side padding in `.cpu-content` (line 113).
+- **Scaling:** `HeroArt.astro` scales the whole fixed-size card with `transform: scale()` at lines 82 and 85-94, so nothing reflows when the viewport shrinks. The wrap is the same at every width.
+- **Height impact:** the forced break makes the stats row two lines tall. `HeroArt.astro:38-43` reserves `height: 208.987` of layout space with `innerHeight: 274.987`. Removing the wrap shortens the card contents, so the card will look emptier at the bottom, but the fade mask means this is probably fine. Check it visually.
+
+## 6. Example numbers should be 20px
+
+- **File:** `src/components/case-study/LabeledRow.astro`.
+- **Markup:** line 20 is the title row, `... flex w-full items-baseline gap-3 font-mono text-xl leading-7 font-medium`. Line 22 is `&lt;span class="feature-number shrink-0 text-sm leading-5"&gt;&lt;/span&gt;`.
+- **Number source:** `.feature-number::before` uses `counter(feature, decimal-leading-zero)` (lines 46-48), set up by `counter-reset: feature` at `ProjectLayout.astro:662`.
+- **Fix:** change line 22 from `text-sm leading-5` to `text-xl leading-7`. The container is `items-baseline`, so it will align cleanly.
+- **Same size on mobile:** `text-xl` is 20px at every width. If the number should not run longer than the title on narrow screens, keep `shrink-0`.
+- **Other places:** nothing else sets `.feature-number` or `.feature-title` (I grepped the rest of `src`).
+
+## 7. Animation jank worth mentioning
+
+- **Recharts replaying its animation on every hover.**
+  - In `BandwidthCard.tsx:31-36`, `chartData` is rebuilt with `reduce` on every render, and `onMouseMove` calls `setActiveIndex` (lines 98-102) on every move. The Bar and Line components (lines 129-153) then get a new `data` reference each time, which in recharts 2.15.4 can retrigger their 400ms animations.
+  - The other cards (CPU, RAM, Network) compute `graphData = x.slice(midpoint)` per render, so they have the same risk.
+  - Fix: `useMemo` the data, or set `isAnimationActive={false}` after mount. Check the behaviour in the browser first.
+  - I did not verify that it actually replays.
+  - Also, `setActiveIndex` fires on every mouse move even when the index hasn't changed. Guard it with `if (idx !== activeIndex)`.
+- **Layout shift on hover.** This is the item 1 and item 2 problem: wrapping stat rows, missing change rows, and varying value widths change the height of the stat block above the chart. Use `tabular-nums`, `flex-nowrap` and a fixed minimum height.
+- **`UndercurrentSandbox.tsx:38-73`.**
+  - `motion.button layout` and `motion.span layout` combine with an explicit `width` 0 to 16 animation. This double-animates, can distort text or the border-radius during the transition, and gets worse once the row wraps.
+  - Fixes: use `layout="position"` on the button; drop `layout` from the span; set `style={{ borderRadius: 8 }}` instead of the `rounded-lg` class so motion can correct the radius; consider `AnimatePresence mode="popLayout"`.
+  - `undercurrent-demo.css:34-40` also applies a 200ms colour transition to every descendant of `[data-uc-variant]`. This is probably fine, but it affects all children when the variant flips.
+- **Streaming and typewriter.**
+  - `useStreamingReveal.ts:82` calls `setRevealedPerBlock` every 25-45ms, which re-renders all blocks, and `TerminalConversation.tsx:~250` hard-sets `scrollTop` on every tick. The scroll visibly jumps when a line wraps.
+  - `useTypewriter.ts` re-renders per character, which is fine at about 30-45ms.
+  - Possible smoothing: batch fewer, slightly larger ticks, memoize the block views (`React.memo` on `ResponseBlockView`), and use `scrollTo({ top, behavior: "smooth" })` or a CSS-based bottom anchor (`flex-col-reverse` or `overflow-anchor`).
+- **`DocsViewerSandbox.tsx:92-98`.** The indicator uses `transition-all duration-200` while the transform is also set inline. `transition-all` is broader than it needs to be, so restrict it to `transition-[transform,width]`. The panel crossfade is opacity-only, which is fine.
+- **`TerminalConversation.tsx:~115-120`.** The blinking cursor animates opacity with keyframes, which is cheap and fine.</result>
+<usage><subagent_tokens>111950</subagent_tokens><tool_uses>16</tool_uses><duration_ms>97045</duration_ms></usage>
+</task-notification>
+
+---
+
+Oh, I forgot to include my screenshots!
+
+---
+
+<task-notification>
+<task-id>a910b4e769db73792</task-id>
+<tool-use-id>toolu_013uDQ6iFxev2FvJA6LrNre5</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-trounceabout-Repos-Personal-internal-transit/c1fe89f6-bb3d-4899-aad4-51085ef6dc0b/tasks/a910b4e769db73792.output</output-file>
+<status>completed</status>
+<summary>Agent "Explore nav, focus, scroll, Projects page" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>Read-only static analysis, nothing edited and nothing run in a browser. Where I say "likely", I could not confirm it by running the page. Line numbers are from the current checkout; HEAD is `77ae8e5`.
+
+## 1. Top nav sticky → static
+- **Where it's sticky.** `src/layouts/TopNav.astro:32` has `sticky top-0 z-50` on the `&lt;header class="top-nav"&gt;`. Lines 79-101 style the slide-away (`transform: translateY(-100%)`), the `data-scrolled` gradient and the transition. The scroll script at 168-192 sets `data-scrolled` and `data-hidden` on the header and on every `.bottom-nav`.
+- **Change to the header.**
+  - Drop `sticky top-0` from line 32.
+  - Delete the `.top-nav` transition, `[data-scrolled]` and `[data-hidden]` rules.
+  - Delete the header half of the scroll script, but keep the bottom-bar hide for case-study pages.
+- **Keep it layered.** Replace with `relative z-50`. Case studies pull content up under the header with `-mt-20` (`ProjectLayout.astro:145`). Without a positioned header, the Overview's `[data-ov]` elements (opacity &lt; 1 stacking contexts) can paint over it and eat clicks.
+- **Other places that assume a sticky header:**
+  - `MobileSectionBar.astro:44-46` and `63`: `position: sticky; top: 4.25rem` with `transition: top`.
+  - `MobileSectionBar.astro:79-82`: `html:has(.top-nav[data-hidden]) .mobile-bar { top: 0 }`. It becomes dead, so set `top: 0`. It is also an expensive root `:has()`.
+  - `ProjectLayout.astro:147-149` and `536-538`: comments about the sticky header.
+  - `ProjectLayout.astro:587-589`: `scroll-margin-top: 6rem`, possibly reducible.
+- **Leave alone.** `sticky top-40` on the side nav (`ProjectLayout.astro:154`) and `sticky top-28` (`about.astro`) are independent of the header height.
+
+## 2. Tooltips
+- **Current state.** `SocialLinks.astro:28-37` has only `aria-label`. The theme toggle (`TopNav.astro:65-73`) also has only `aria-label`. No `title=` attributes exist on any nav element.
+- **Existing patterns.**
+  - `src/components/watchtower-demo/WtInfoTooltip.tsx` is a hand-rolled CSS tooltip: an absolutely positioned `role="tooltip"` span with `group-hover` / `group-focus-within`, opacity and `delay-500`. Its own comment explains it avoids `title` because of the browser delay.
+  - It uses `--wt-demo-*` variables and is React, so it is demo-only.
+  - `@base-ui/react ^1.3.0` is installed but only used in `src/components/ui/button.tsx` (`@base-ui/react/button`). No Base UI Tooltip is used anywhere.
+- **Recommendation.** Use a CSS-only Astro tooltip rather than a Base UI island.
+  - The site has no hydrated React (`Lightbox.astro:5-9` says so), and the header is `transition:persist`.
+  - Add `data-tooltip="GitHub"` to each `&lt;a&gt;` and a shared `[data-tooltip]::after` rule in `global.css`: ~500ms delay, shown on `:hover` and `:focus-visible`, placed below the icon.
+- **Theme toggle.** The label depends on the current theme. Either render two spans toggled with `dark:` classes (as the icons already are, `TopNav.astro:71-72`), or have `theme.ts:8-12` update the attribute.
+- **Shared component.** `SocialLinks` is also used on the start page (`index.astro:53`), so tooltip placement needs to work there too.
+
+## 3. Projects page bottom nav
+- **Current behaviour.**
+  - `BottomNav.astro:33-35` is `fixed inset-x-0 bottom-0 z-40 pt-10 pb-5 sm:pb-[var(--bottom-offset,58px)]`.
+  - Home gets the default 58px; case-study overrides it to 10px (`global.css:205-210`). The "~10px" you see is that case-study variable, or the effective gap after scroll-hide.
+  - `BaseLayout.astro:88-91` adds `pb-24` to `&lt;body&gt;` whenever a bottom nav exists.
+  - `BaseLayout.astro:94-97` places the nav after a `flex-1` wrapper in a `min-h-screen flex-col` body, so even a non-fixed nav would be pushed to the viewport bottom.
+- **Change, for `data-page="home"` only:**
+  - Make the nav static, i.e. an in-flow row directly after the `ProjectShowcase` content.
+  - Easiest is to render it inside the `flex-1` wrapper after `&lt;slot/&gt;`, or have `HomeLayout` render it, or pass an `inline` flag to `BottomNav`.
+  - Use `margin-top: 80px` and `padding-bottom: 24px`, and `pointer-events: auto`.
+  - Remove the gradient (`BottomNav.astro:107-113`), the body `pb-24` for this page, and `ProjectShowcase.astro:68`'s `pb-8` (32px) so the gap is exactly 80px.
+  - Exclude it from the hide-on-scroll script (`TopNav.astro:180-188`), or an in-flow bar would translate and vanish.
+- **Horizontal alignment.**
+  - Top nav: the header is `max-width: calc(var(--page-max) + 3rem)`, `px-6` (`TopNav.astro:31-32`), and the inner row adds `lg:pl-[var(--page-gutter)]` (`:37`).
+  - Bottom nav: the same `max-width` and `px-6`, plus `lg:pl-[calc(1.5rem + var(--bottom-gutter, var(--page-gutter)))]` (`BottomNav.astro:39`).
+  - On Home at lg+, both resolve to 24px + 176px, so they already match on paper.
+  - If you want the bar flush with the top nav's outer container (x = 24px, no gutter), set `--bottom-gutter: 0px` under `body[data-page="home"]` in `global.css`.
+  - Either way, give both bars one shared container class so they cannot drift.
+
+## 4. Icon bar animation and preview flicker
+**Icon bar (`ProjectShowcase.astro`)**
+- **What animates.** At lines 243-248 `.tile` is 72px wide/tall with a 32px icon. The selected tile (294-300) is 128px with a 56px icon and `--u: 2.5px`. Lines 327-342 transition `width`, `height`, `--u` and the svg's `width`/`height` over 0.35s.
+- **Why it's wonky.**
+  - `--u` is an `@property &lt;length&gt;` (237-241) that drives a 28-point `clip-path: polygon()`. Animating it repaints on the main thread every frame.
+  - Width and height are layout properties.
+  - Meanwhile `.project-tile` also transitions `transform: translateX(var(--bar-shift))` (221-230). So layout position and translateX are both animating and compounding.
+  - Elsewhere, `.tile-label` toggles `visibility:hidden` instantly (319-321) and the drop-shadow filter on `.tile-wrap` toggles instantly (301-303).
+- **Change.**
+  - Remove the size change: delete `--tile-size`, `--icon-size` and `--u` overrides from the `[aria-current]` rule (296-298), keeping the colour change. Delete the width, height and `--u` transitions (329-341) and the svg size transition.
+  - Keep `translateX` as the only motion. `--bar-shift` is already a fixed per-index step: `ProjectShowcase.astro:34-38` and the page-load script at 479-483. Because the tile column is always 72px wide, the step is already 72 + gap.
+  - Fade the label with an `opacity` transition instead of `visibility`.
+  - Your wording is ambiguous: "only hide labels" could mean hiding the selected tile's label (as now) or all labels. The selected tile only needs to keep its column height, which the invisible label already provides.
+
+**Flicker on project switch**
+- **Likely causes, in order of confidence:**
+  1. `global.css:306-310` sets `[data-animate]{opacity:0}`. `BaseLayout.astro:105` only calls `runFadeUpStagger` on `astro:page-load`, which fires after the swap. The new preview content therefore sits at opacity 0 (visible blank) before fading up.
+  2. `global.css:319-323` sets `animation: none` on `::view-transition-old(root)` and `::view-transition-new(root)`. That was meant for the theme sweep but it also applies to ClientRouter page changes. The old page is a hard cut and the new page appears blank until the fade-up starts.
+  3. `BottomNav` is re-rendered on every switch. `focusDefaultAction` (`shortcuts.ts:178`) then focuses the new "Open project" button, so the fill appears with a 0.15s transition.
+  4. The persisted bar keeps the old `aria-current` until the page-load script runs (`ProjectShowcase.astro:457-496`).
+- **Change.**
+  - Run the preview fade in `astro:after-swap` (before paint) instead of `page-load`.
+  - Scope the opacity-0 reset to the preview, or skip it on project-to-project navigations.
+  - Put `transition:animate="none"` on the preview, and scope the `root` animation override in `global.css` to the theme sweep only.
+
+## 5. Action focus, Tab and arrow keys (`shortcuts.ts`, `ActionButton.astro`)
+**How it works now**
+- Buttons are plain `&lt;a&gt;`/`&lt;button&gt;.action-button` with no `tabindex` (`ActionButton.astro:60-67`).
+- The filled look is the `:focus` state (142-150).
+- Arrow keys (`shortcuts.ts:124-145`) only act if `document.activeElement.closest('.action-button')` is already truthy, and they stop at the ends.
+- Pointer hover focuses a button (`149-157`).
+- `focusout` (163-175) steals focus back to the button when `relatedTarget` is null and `actionFocusIsLive()`.
+- `focusDefaultAction` (71-81) only runs on `page-load` and only if `activeElement` is body.
+
+**Candidate causes for Tab being broken** (I couldn't prove which applies without running it):
+- `focusout` (163-175) re-focuses the button whenever focus leaves with no `relatedTarget`. Tabbing off the last action, or Shift+Tab off the first, can bounce back (browser-dependent).
+- The `pointerover` handler (149-157) calls `focus()` on any pointer movement over a button, so a parked mouse fights keyboard navigation.
+- Bottom-bar buttons become `visibility: hidden` when `data-hidden` is set (`BottomNav.astro:98-101`), so they are un-tabbable and un-focusable after scrolling down.
+- Only the theme toggle and links have no custom focus logic, which would explain "everything works except…".
+
+**Change**
+- Add module state `lastAction`, updated on `focusin` of any `.action-button` and reset on `astro:page-load` to the autofocus button.
+- In the arrow handler, when no action button is focused (activeElement is body or null), `preventDefault()` and focus `lastAction`, falling back to the visible `data-autofocus` button.
+  - Gate it with `actionFocusIsLive()`, `modalIsOpen()`, `isTypingTarget`, and "button is visible".
+  - Don't hijack arrows if focus is on another interactive control such as the theme toggle or a link.
+- Add a `keydown` Tab flag (or check `event.key`) so the `focusout` re-focus is skipped when the user is tabbing.
+- Gate the hover-focus so it only fires on real mouse movement, not on layout shifts under a stationary pointer.
+- Keep native Tab as the way through the buttons.
+
+## 6. W opens walkthrough in a modal
+- **Today.** `HomeLayout.astro:30-40` makes "Watch walkthrough" an `href: /projects/&lt;id&gt;#walkthrough` link, so the W shortcut navigates and then scrolls with smooth snap (`shortcuts.ts:109-117` clicks the `[data-shortcut="w"]` element).
+- **History.**
+  - `f09a550` introduced `Lightbox.astro` plus a "Watch the overview" `PillButton` with `data-lightbox-trigger data-lightbox-type="iframe" data-lightbox-src={embedSrc}`, in `ProjectLayout.astro`.
+  - `60f40b1` replaced that pill with the inline `Walkthrough` section.
+  - The trigger code in the `60f40b1` ProjectLayout diff is a reference.
+- **What still exists.** `Lightbox.astro` still supports iframe triggers: `buildIframeMedia` at 168-184, a delegated `click` at 236-244, an Escape handler, a focus trap and `lastFocusedTrigger` restore. `shortcuts.ts:44-48` already ignores keys while `[aria-modal=true][aria-hidden=false]` is open.
+- **Change.**
+  - Render `&lt;Lightbox /&gt;` in `HomeLayout`, or move it into `BaseLayout`.
+  - Extend `NavAction` (`BottomNav.astro:9-24`, `42-55`) with passthrough attributes such as `lightboxSrc`.
+  - In `HomeLayout`, drop `href` so `ActionButton` renders a `&lt;button&gt;`, and add the data attributes with `src = loomUrl.replace("/share/","/embed/")`.
+  - `ActionButton` already accepts `data-*` props (`:40`) and the click is synthetic, so the delegated listener works.
+- **Optional.** The Overview's menu item (`Overview.astro:110-117`, `href="#walkthrough"`) could use the same trigger.
+- **Small Lightbox bug.** `closeLightbox` (`Lightbox.astro:232`) uses `transitionend` with `{once:true}`. That event can fire on child or other properties first, so it can finish early.
+
+## 7. Title descenders cut off on load
+- **No explicit clipping found.** I found no `overflow:hidden` or clip on any hero title. The only `overflow: hidden` hits are the tile label and card or media frames.
+- **Most likely cause.**
+  - `Overview.astro:67-80` splits the headline into `inline-block` word spans, animated by `caseStudy.ts:152-160` (opacity, `y: 28→0`, `filter: blur(8px)→0`).
+  - `.overview-headline` has `line-height: 0.9444` (`:204`), so each word's box is ~68px, shorter than Redaction's descenders.
+  - Compositing during the animation (opacity, transform and filter layers) likely clips ink to that box, which WebKit especially does. The glyphs restore when the layer is dropped.
+- **Other tight-line-height titles:**
+  - `index.astro:26` (`leading-[0.94]` under a `data-animate` fade-up).
+  - `ProjectShowcase.astro:369`.
+  - `global.css:268`.
+- **Separate, real clip.** `.tile-label` (`ProjectShowcase.astro:308-318`) is `height:16px; overflow:hidden` with an inherited ~18px line-height, so descenders in "Ping" are cut.
+- **Change.**
+  - Add `padding-bottom: .2em; margin-bottom: -.2em` to the animated word spans (or give them line-height ≥ 1.15), or animate the whole `h1` instead of per-word.
+  - Remove or lighten the `filter: blur`.
+  - Set the label to `line-height: 16px` with a little padding.
+
+## 8. Clock to the end, 8px gaps
+- `TopNav.astro:56-74`: the order is `&lt;time&gt;`, `&lt;SocialLinks class="gap-2"&gt;`, then the theme button, in a `gap-4` container.
+- **Change.** Reorder to `SocialLinks`, theme toggle, `&lt;time&gt;`, and change the container to `gap-2` (8px).
+- **Clock alignment.** The clock keeps `min-w-[4.625rem]` and `hidden sm:block`. Add `text-right` so its right edge sits flush when the date width varies.
+- **Comments.** Update the header comments at lines 6-8 and 55 ("theme toggle at the far right").
+
+## 9. Smooth top-nav change between Projects and a project page
+- **ClientRouter is on.** `BaseLayout.astro:7` imports it and `:66` mounts it. The header is `transition:persist="top-nav"` (`TopNav.astro:30`), and the project bar is also persisted.
+- **Why it jumps.**
+  - The `data-page` gutter changes on `&lt;body&gt;`: Home is `--page-max: 990px` and `--page-gutter: 176px` (`global.css:216-220`); a case-study Overview is 1200px and 0 (`230-240`).
+  - The header's `max-width` and inner `lg:pl-[var(--page-gutter)]` change instantly.
+  - There is a `padding-left` transition (`TopNav.astro:110-114`), but it only works for in-page section changes. A persisted element is detached and re-inserted by the router, so CSS transitions don't run.
+  - The bottom bar has the same transition (`BottomNav.astro:67-71`) and the same limitation; it is also re-rendered per page.
+- **Feasible options:**
+  1. **View-transition names (simplest).** Give `&lt;nav aria-label="Primary"&gt;` and the right-hand group a `view-transition-name` (inline style). Chrome and Safari will morph each group between old and new rects. `global.css:319-331` only disables the `root` pseudo-elements, so named groups keep the default morph.
+  2. **FLIP in JS.** Measure the row children in `astro:before-swap`, then in `astro:after-swap` animate `x` from the delta to 0 with motion.
+- **Caveat.** Browsers without the View Transition API fall back to a hard cut, which is Astro's normal behaviour.
+
+## 10. Previous-project button
+- **Next project today:**
+  - `src/pages/projects/[slug].astro:9-23` computes `next` as `projects[(index+1) % n]`, passed as a prop (`:32`).
+  - `ProjectLayout.astro:51-52` declares the `next` prop.
+  - `ProjectLayout.astro:104-116` builds `actions` as Next (`shortcut "x"`, `detail` = name without "Project ") and Back (`esc`, `/home/&lt;slug&gt;`).
+  - `BottomNav.astro:42-55` renders them.
+- **Change:**
+  1. Compute `prev = projects[(index - 1 + n) % n]` in `[slug].astro` and pass it down.
+  2. Add `prev` to the props at `ProjectLayout.astro:51-52`.
+  3. Add a "Previous project" action before "Next project" in `actions`, with a free shortcut (`z` or `p`; `x`, `enter`, `w`, `g`, `esc` are taken).
+- **Side finding.** `[slug].astro:9` doesn't filter on `published`, while `HomeLayout`, `ProjectShowcase` and `getStaticPaths` in `home/[slug].astro` do. Currently all three are published, so it isn't hit yet.
+- I did not open the Figma node.
+
+## 11. Case-study scroll snap
+**Mechanism.** This is pure CSS scroll-snap; there is no JS snapping. `caseStudy.ts` only observes scroll (header comment lines 5-8).
+- **Container and alignment.** `ProjectLayout.astro:510-512`: `html:has([data-case-study]) { scroll-snap-type: y mandatory }`, plus `scroll-behavior: smooth` (513-516). `.case-section` is `scroll-snap-align: start` with `min-height:100dvh` (533-535). `#deep-dive, #gallery` use `start end` (529-532, added in `85f8dc3`).
+- **Overview and Walkthrough.** The Overview is 100dvh-ish and its top is scroll 0 (the `-mt-20` hack). The Walkthrough section also has a `start` snap, and is exactly one viewport tall.
+
+**Per symptom**
+- **(a) Too aggressive.** `mandatory` makes the browser always land on a snap point, and wheel ticks are directional, so any light touch from the Overview goes to the Deep dive start one full viewport away.
+- **(b) Scrolling up from Walkthrough jumps to the top of Deep dive.**
+  - Deep dive is a tall snap area, so every position between its start and its end alignment is a valid resting point.
+  - Leaving the Walkthrough with `mandatory`, the engine picks within that range, often by predicted end (momentum or `scroll-behavior:smooth`), which can resolve to the top instead of `DD.bottom − vh`.
+  - The `end` snap from `85f8dc3` aligns the section bottom including `padding-bottom: 8rem`.
+- **(c) Postscript unreachable.**
+  - The Postscript is the last block of the Deep dive.
+  - Its end-aligned position is the section bottom at viewport bottom, so the Postscript is only fully visible at the range's extreme end.
+  - One more wheel tick leaves the covering range, and `mandatory` plus the directional snap jumps to the Walkthrough start. You can't dwell on the Postscript.
+
+**Recommendation: drop mandatory snapping.** This is the minimal robust fix, since the sections are not uniform viewport-height pages.
+- **Option 1 (preferred).** Remove the `scroll-snap-type` rule (510-512), the `start end` rule (529-532) and `scroll-snap-align: start` (534). Keep `min-height: 100dvh`. Anchor links (`#deep-dive` etc.) still work, with the `padding-top` giving the 160px content line. Keep or drop `scroll-behavior: smooth`; it is only useful for those anchor jumps. The `-mt-20` comment about the snap point and the `MobileSectionBar.astro:15` and `:55` snap comments need tweaking.
+- **Option 2 (tune).** Change to `scroll-snap-type: y proximity`, delete the `start end` override, and drop smooth scrolling. This fixes (a) and (c) but keeps some unpredictability near boundaries, and (b) improves but isn't guaranteed.
+
+## 12. Hero icons 24×24 → 32×32, inner 20×20
+- `Overview.astro:215-224` `.chip-tile` is `width/height: 24px`, `border-radius: 6px`. The inner icon is `&lt;Icon width={15} height={15}/&gt;` at `:84`.
+- **Change.** Set the tile to `32px` and the icon to `20`. The border-radius may want ~8px, and the chip's `gap: 12.8px` (`:213`) may need review.
+- `ProjectRow.astro:46-48` is the same pattern (`size-6`, icon 15) but it is on the About page, not a project page.
+
+## 13. SubNav sizing vs SectionNav
+| Aspect | SubNav (`case-study/SubNav.astro`) | SectionNav (`about/SectionNav.astro`) |
+|---|---|---|
+| Font | `text-sm` (14px), `:30` | `text-base` (16px), `:16` |
+| Link padding | 0.5rem 0.75rem (8/12px) → ~37px row, `:90` | 0.6875rem 1.25rem (11/20px) → 44px row, `:35` |
+| Gap | 0.5rem (`:84`) | `gap-2` (`:16`) |
+| Width | 260px (`:85`) | `w-[260px]` |
+| Active weight | 600 (`:111`) | not bold |
+| Active clip corners | 6px deep, 1.5 / 1.5 / 3px bands (`:115-144`) | 8px deep, 2 / 2 / 4px bands (`:58-87`) |
+| Sublinks | `padding-left: 2rem` (`:186`) | none |
+| Sticky offset | `sticky top-40` (`ProjectLayout.astro:154`) | `sticky top-28` (`about.astro`) |
+
+- **To match.** Set `font-size: 1rem` and `padding: 0.6875rem 1.25rem`, adopt the 8px/2/2/4 clip-path, and decide on the 600 weight and sticky offsets.
+- **Tree connector.** Re-derive the connector geometry for the taller 44px rows (`:175-198`: line at `left:13px`, `top:2px`, `bottom:29px`; elbows at `top:5px`, 12×12.5px). These were tuned for 37px rows and 12px padding.
+- **Cleanup.** Consider extracting the shared link and pill styles, since they have drifted.
+
+## 14. Animation inventory and jank causes
+**Helpers**
+- `src/lib/animations.ts`:
+  - `runFadeUpStagger` (motion `animate`, `y:16→0` plus opacity, `stagger(.06)`, ease `[0.22,1,0.36,1]`).
+  - `observeGridReveal` (IntersectionObserver plus a CSS keyframe).
+  - `prefersReducedMotion`.
+- `src/lib/caseStudy.ts:125-170`: the Overview entrance, with a spring on the art, then per-word `y 28`, `blur(8px)` and opacity, then fade-ups.
+- `src/lib/theme.ts:13-28`: the View Transitions API sweep, with the `global.css:312-357` clip-path keyframes.
+- CSS transitions are scattered across about 38 `ease-out` / `cubic-bezier` uses: `ActionButton` 0.15s; tiles 0.35s; nav 0.3-0.35s; `Lightbox` 500ms.
+- Motion is also used in the demo sandboxes.
+
+**Jank causes**
+- **Layout properties animated:**
+  - Tile `width`, `height` and svg size (`ProjectShowcase.astro:329-341`).
+  - `--u` via `@property`, which redraws a clip-path polygon every frame.
+  - `padding-left` on `.top-nav &gt; div` and `.bottom-actions`.
+  - `grid-template-rows` in SubNav (small).
+- **Main-thread motion.** Motion's `y`, `scale` and independent transforms animate via JS on the main thread, not the compositor, and run on load alongside parsing. The per-word `filter: blur()` on many inline-blocks is paint-heavy.
+- **No `will-change`** anywhere (grep).
+- **Backdrop blur.** `Lightbox` transitions `backdrop-filter` over 500ms (`Lightbox.astro:57-60`), which is costly.
+- **Scroll work:**
+  - The TopNav scroll listener (`TopNav.astro:175-192`) isn't rAF-throttled and calls `querySelectorAll` per event.
+  - The `html:has(.top-nav[data-hidden])` rule invalidates style from the root.
+  - `caseStudy.ts` does `getBoundingClientRect` on all sections and sub-items each frame (rAF-batched, fine, but combined with scroll-snap and smooth-scroll it feels laggy).
+- **Page navs.** `global.css:319-323` kills the root cross-fade, so page changes are hard cuts, then `data-animate` elements pop from opacity 0 (see item 4).
+- **Inconsistent timing.** Durations are 0.15, 0.2, 0.25, 0.3, 0.35, 0.5 and 0.7s. Easings are `ease-out`, one quint-like bezier and `ease-in-out`.
+- **Gradient pop.** The `.top-nav[data-scrolled]` gradient (`:87-93`) pops on without a transition.
+
+**Cheap wins:** apply the item 4 and item 9 fixes, drop per-word blur (or use opacity and transform only), switch the tile and nav slides to pure `transform`, add `will-change: transform, opacity` on short-lived animated elements, standardise on one duration and easing token, and rAF-throttle and cache the nav scroll handler.</result>
+<usage><subagent_tokens>183219</subagent_tokens><tool_uses>26</tool_uses><duration_ms>331919</duration_ms></usage>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>ab371e14eb4b727e3</task-id>
+<tool-use-id>toolu_016Ez2gihdnMqJ1o89JVhZc4</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-trounceabout-Repos-Personal-internal-transit/c1fe89f6-bb3d-4899-aad4-51085ef6dc0b/tasks/ab371e14eb4b727e3.output</output-file>
+<status>completed</status>
+<summary>Agent "Explore case-study content components" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>Findings per item, from reading the code and git history. I changed nothing. I could not run the site, because starting a local server was denied, so everything below is static analysis. I did not compare `dist/` against the current source, and it is stale (no `loop-tag` markup, and the lightbox script is the older version that caches its elements at load), so don't treat it as current output.
+
+Paths are under `/Users/trounceabout/Repos/Personal/internal-transit`.
+
+## A. Deep-dive images should expand (lightbox)
+
+**Wiring now**
+- `src/components/case-study/LightboxImage.astro:25-59` renders `&lt;span data-lightbox-trigger data-lightbox-type="image" role="button" tabindex="0"&gt;`. Inside is a wrapper `&lt;div class="relative overflow-hidden …"&gt;` holding a plain `&lt;img src={src}&gt;`, plus a scrim and expand icon on hover.
+- `src/components/Lightbox.astro:15-35` is one shared `#lightbox` dialog. `src/layouts/ProjectLayout.astro:215` renders it once per page, after `data-case-study`.
+- The script in `Lightbox.astro` listens on `document` for clicks (`:236-244`) and for Enter/Space (`:255-264`). Both look for the nearest `[data-lightbox-trigger]` and call `openLightbox` (`:186-213`).
+- `openLightbox` calls `buildImageMedia` (`:152-166`), which takes `trigger.querySelector("img")`, reads its `naturalWidth`/`naturalHeight`, and sizes the box with `computeEnlargedSize` (`:124-143`). That function gives 1.3× natural size, capped at 90vw/90vh, or about 92vw below 640px. The enlarged image uses `img.src = sourceImg.src`, which is the same file as the inline image.
+- The element references are now re-read on every `astro:page-load` by `bind()` (`:268-279`).
+
+**History**
+- `f09a550` ("Overhaul Project Ping…", the original lightbox) and `90dc1c5` (fade/blur) set the behaviour.
+- `2d88dca` (Nov 27, "Add top/bottom nav…, Enable Astro ClientRouter") rewrote the script. It went from `const backdrop = getElementById(...)` at module load to `let` variables filled in by `bind()` on `astro:page-load`.
+- `eeb723a` and `daacfaf` added `flat` and `ratio` to `LightboxImage`. Those crop the inline image with `object-cover`. The lightbox code did not change in those commits.
+- I found no commit that removed expand behaviour. `git diff f09a550 HEAD` on both files shows only prettier changes, the `bind()` refactor, a `hidden` → `aria-hidden` and `pointer-events` change, and the longer fade.
+
+**Why it may not expand**
+- Nothing in the source disables it. Candidates to test in a browser:
+  1. The `bind()` refactor from `2d88dca`. `openLightbox` silently returns if `backdrop` or `media` is `null` (`Lightbox.astro:189-191`). That happens if `astro:page-load` fires before the module script registers its listener, for example on the first client-side navigation from `/home/&lt;slug&gt;` to `/projects/&lt;slug&gt;`. Check whether it works after a hard reload but not after navigating.
+  2. `document.body.style.overflow = "hidden"` (`:211`) while `html:has([data-case-study]) { scroll-snap-type: y mandatory }` is active (`ProjectLayout.astro:511`). The page may re-snap or jump when the lightbox opens.
+- Source resolution is the other limit. Ping's before/after images are only 960×600 (`public/projects/ping/solution-old.png` and `solution-new.png`). Watchtower's are 1440×775, and the intro images are 2000 and 2880 wide. The 1.3× multiplier only enlarges what is already there, so small sources look soft and not "larger".
+
+**Change needed**
+- Fix the bind/ordering if it reproduces. One option is to run `bind()` immediately if `document.readyState` is already complete, in addition to the `astro:page-load` listener.
+- For a genuinely larger version, see B.
+
+## B. Gallery lightbox shows the small grid version; loops need expand too
+
+**How the source is picked**
+- `Gallery.astro:31-37` passes `src`, `flat`, and `ratio` (if there is no caption) to `LightboxImage`.
+- There are no Astro `&lt;Image&gt;`, `srcset`, or generated widths anywhere. All images are plain `&lt;img src="/projects/…png"&gt;` served from `public/`.
+- The lightbox uses `sourceImg.src` (`Lightbox.astro:162`). The enlarged size comes from the inline image's natural size × 1.3 (`:156-159`), not from any large asset.
+- Gallery tiles are cropped with `object-cover`, 276px tall or at the `ratio` aspect (`LightboxImage.astro:47-56`). The lightbox shows the whole image uncropped.
+
+**Change needed**
+1. Add an optional `fullSrc` to `LightboxImage` (new prop, plus `data-lightbox-full={fullSrc}` on the trigger span). In `buildImageMedia`, use `trigger.dataset.lightboxFull ?? sourceImg.currentSrc`.
+2. Size from the full image's natural size. That means creating `new Image()`, waiting for `onload`, then calling `computeEnlargedSize`. Or drop the 1.3× rule and fit to 90vw/90vh.
+3. Add `fullSrc: z.string().optional()` to the `gallery` item schema in `src/content.config.ts:57-70`.
+4. Add the same field to the `GalleryItem` interface in `Gallery.astro:8-16` and `ProjectLayout.astro:24-32`.
+5. Add `fullSrc` to the MDX frontmatter for each gallery image, and pass it through in `Gallery.astro`.
+6. Provide actual large files, for example 2× exports. Today `ping/solution-old.png` and `solution-new.png` are only 960px wide.
+
+**Video in the lightbox**
+- `LoopVideo.astro` (`:19-43`) has no trigger. The `&lt;figure&gt;` has no `data-lightbox-trigger`.
+- Add a `lightbox?: boolean` prop. When set, wrap the box in `&lt;span data-lightbox-trigger data-lightbox-type="video" data-lightbox-webm=… data-lightbox-mp4=… role="button" tabindex="0"&gt;` and reuse the hover scrim and expand icon. Those styles are scoped in `LightboxImage.astro:61-129`, so extract them to a shared stylesheet or component.
+- In `Lightbox.astro`, add a `buildVideoMedia(trigger)` branch next to `buildImageMedia` and `buildIframeMedia`, selected where `type === "iframe"` is checked (`:193-195`). Create `&lt;video autoplay loop muted playsinline controls&gt;` with `&lt;source&gt;` webm and mp4. Size it with `computeEnlargedSize(1000, 550)`, since the loops are 1000×550.
+- The `src/content.config.ts` schema needs no change for this, because `webm` and `mp4` are already there. Pass `lightbox` from `Gallery.astro:38-39`.
+- Pause and clear the video on close. `closeLightbox`'s `mediaBox.replaceChildren()` already removes it.
+
+## C. Loops missing from Examples (Ping, Watchtower) and the Watchtower gallery
+
+**Result: the source includes them, and I found no commit that dropped them.**
+- `src/content/projects/ping.mdx:128, 141, 154` has `&lt;LoopVideo webm=… mp4=…/&gt;` for Ping1, Ping2, and Ping3. Each is inside its own `&lt;section class="ping-section"&gt;`, after a `&lt;LabeledRow&gt;`.
+- `ping.mdx:31-48` has three `kind: video` gallery items.
+- `watchtower.mdx:139` has `&lt;LoopVideo&gt;` for Watchtower2, and `watchtower.mdx:32-37` has one video gallery item.
+- Files in `public/projects/` match every referenced path: `ping/Ping1-3.{webm,mp4}` and `watchtower/Watchtower2.{webm,mp4}`.
+- I probed them with ffprobe. They are VP9 and H.264, 1000×550, with durations of 5.0s, 6.5s, 5.0s, and 7.5s. They look valid.
+- I checked `LoopVideo` usage on `main`, `staging`, `feat/case-study`, and all `fix/figma-*` branches. Every one has 3 loops in Ping and 1 in Watchtower. The Watchtower gallery video exists everywhere from `feat/case-study` onward, but not on `main` or `staging`.
+- `git log -S` shows `LoopVideo` entering via `f3f9c07` (Ping) and `ad52639` (Watchtower2, which replaced a React `ThemeRevealSandbox`). I found no removal.
+
+**What does not exist**
+- No `Watchtower1`, `Watchtower3`, or any other loop was ever committed. The Watchtower Examples are: #1 `WatchtowerModulesSandbox client:visible` (`watchtower.mdx:127`, a React island), #2 the loop, #3 `TerminalConversation client:visible` (`:151`, a React island). If the expectation is a loop for #1 and #3, or more than one in the gallery, those files must be supplied and added to the `&lt;LoopVideo&gt;` and `gallery` entries. The only extra video I found was `~/Downloads/Project Watchtower_ …mp4`, which looks like the Loom export.
+- If loops are genuinely invisible in a running page, this needs a browser check. I found nothing in the CSS that hides them. `.loop-video` is `overflow-hidden` with a tinted background, and the video is `block w-full h-auto`. In particular, `.loop-tag` starts `hidden` and only appears via `labelLoops()` (`LoopVideo.astro:75-93`).
+
+## D. Decouple Problem and Solution
+
+**Where it is**
+- All three MDX files wrap the two sections in `&lt;div class="ps-card"&gt;…&lt;/div&gt;`: `ping.mdx:71-93`, `watchtower.mdx:62-86`, `undercurrent.mdx:47-71`.
+- The combining CSS is in `src/layouts/ProjectLayout.astro:610-645`:
+  - `.ps-card` is `display: flow-root` (`:614`).
+  - `.ps-card .ping-section` overrides padding (`:619`).
+  - `.ps-card .ping-section--problem` has `z-index: 2`, `margin: 0 0 -24px` (24px overlap), and an opaque fill (`:623`).
+  - `.ps-card .ping-section--solution` has `z-index: 1` and its own border and gradient (`:633`).
+
+**Old design** (pre `60f40b1`, "Redesign case studies as snap-scrolling guided sections")
+- Problem was a standalone bordered card, `.ping-section--problem` at `ProjectLayout.astro:307`.
+- Solution was a separate tinted card, `.ping-section--solution` at `:437`.
+- Order was Intro → Problem → Approach → Solution → Examples. `60f40b1` moved Solution up beside Problem, wrapped both in `ps-card`, and added the `id` and `data-sub` attributes.
+- The standalone base rules at `:307` and `:437` were never deleted. They already give each card its own margin, padding, and border, with `margin-top` and `margin-bottom` of `--ping-card-padding`.
+
+**To split**
+1. Delete the `&lt;div class="ps-card"&gt;` and `&lt;/div&gt;` wrappers in the three MDX files.
+2. Delete `ProjectLayout.astro:610-645`.
+3. Optionally restore the order in the MDX files. SubNav items in `SubNav.astro:17-24` are Intro, Problem, Solution, Approach, so keep that order unless you also change the nav.
+
+## E. Number next to Examples titles should be 20px
+
+- `src/components/case-study/LabeledRow.astro:19-24`.
+  - The title row is `text-xl leading-7` (20px).
+  - The number span, `feature-number`, is `shrink-0 text-sm leading-5` (14px/20px). Its content comes from `.feature-number::before { counter(feature, decimal-leading-zero) }` at `:43-48`.
+- Change `text-sm leading-5` to `text-xl leading-7`. The row is `items-baseline gap-3` (`:20`), so alignment stays correct.
+
+## F. Watchtower hero CPU card wrapping
+
+- `src/components/case-study/hero/WatchtowerCpuCard.astro`. The card is a fixed 597.9px wide with 1.91px borders and ~33.8px padding (`:76-114`), leaving about 527px of content.
+- `.cpu-extras` (`:127-131`) holds "4 vCPUs avg" and "+20%". `.cpu-unit` and `.cpu-change` already have `white-space: nowrap` (`:132-139`). `.cpu-highlight` (`:115-119`) is a flex row with no `flex-wrap` (the default is nowrap), but nothing stops its children shrinking.
+- The stats row, `.cpu-stats` (`:145-154`), has `flex-wrap: wrap`. The template deliberately forces a break before the fourth item (`:62-63`, `.cpu-break` at `:156-160`), so "Idle 14%" always sits on its own line. I estimate the four stats plus separators natural-fit at over 600px, more than the ~527px available, but I did not measure it.
+- Fixes:
+  - Give `.cpu-extras` and `.cpu-score` `flex: none` and `.cpu-highlight` `flex-wrap: nowrap`.
+  - Set `.cpu-stats` to `flex-wrap: nowrap` and remove the `i === 3` break.
+  - To make the stats fit on one line, reduce gaps and font size or widen the card. Otherwise it overflows under the card's `overflow: hidden` (`:81`).
+- I could not tell which wrapped element you mean, so confirm that before editing.
+- Fonts are `"Geist Sans"` and `"Geist Mono"` from `global.css:18-35`.
+
+## G. Hero icon container 24→32, inner 20
+
+- `src/components/case-study/Overview.astro:82-87` is the markup: `&lt;span class="chip-tile"&gt;&lt;Icon width={15} height={15} /&gt;&lt;/span&gt;` before the project name.
+- CSS: `.chip-tile` at `:215-224` has `width: 24px; height: 24px; border-radius: 6px`.
+- Change to 32px × 32px, with the icon at `width={20} height={20}` in the markup, and scale the radius if desired.
+- Check `.project-chip { gap: 12.8px }` at `:210-214`.
+- The home page's `.tile` (72px/128px) in `ProjectShowcase.astro:19-60` is separate and not part of this.
+- `src/lib/projectIconMap.ts` only maps names to pixelarticons and has no size logic.
+
+## H. Previous-project button
+
+**Current**
+- `src/pages/projects/[slug].astro:8-24`: `getStaticPaths` loads the whole `projects` collection, sorts by `data.order` (Ping 1, Undercurrent 2, Watchtower 3), and builds `next = projects[(index+1) % length]` as `{slug: id, name}`.
+- It is passed to `ProjectLayout` as `next={next}` (`:30`).
+- `ProjectLayout.astro:52` declares the prop, and `:104-116` builds the bottom-nav `actions`. Next project has `shortcut: "x"` and `detail` as the name with "Project " stripped. Back is `esc` → `/home/${slug}`.
+- Rendering is in `BottomNav.astro` and `ActionButton.astro`. The key tile always sits last (`order-last`), and shortcuts are bound in `shortcuts.ts:90-118` via `[data-shortcut]`.
+
+**Change needed**
+1. In `[slug].astro`, compute `prev = projects[(index - 1 + projects.length) % projects.length]` and pass `prev` as a prop.
+2. In `ProjectLayout.astro`, add `prev?: { slug; name }` to Props, destructure it, and add an action `{ label: "Previous project", shortLabel: "Prev", detail: prev.name.replace(/^Project\s+/, ""), shortcut: "z", href: … }` before Next in the `actions` array. Used shortcuts today are `x`, `esc`, `enter`, `w`, `g`; `z` is free. `p` is also unused, but check the home page too.
+3. Optionally filter by `data.published`, as `ProjectShowcase` and `/home/[slug]` do. `[slug].astro` does not filter today, and all three projects are `published: true`.
+4. `projectMeta.ts` holds only slash-list and type-icon helpers, so no project-ordering data lives there. The ordering source is `order` in each MDX frontmatter via the content collection.
+5. The bottom bar scrolls horizontally on small screens (`BottomNav.astro:39`), so a longer row is acceptable.
+
+## I. Walkthrough → Deep dive scrolling and Postscript snapping
+
+- `ProjectLayout.astro:511` sets `html:has([data-case-study]) { scroll-snap-type: y mandatory }`.
+- `:531` sets `#deep-dive, #gallery { scroll-snap-align: start end }`.
+- `:533-541` sets `.case-section { scroll-snap-align: start; min-height: 100dvh; padding-top: 8.5rem / 10rem; padding-bottom: 8rem }`.
+- The Postscript (`Postscript.astro:20-85`, `.postscript { padding-top: 60px }`) has no snap point of its own. It lives inside `#deep-dive` (`ping.mdx:158`, `&lt;div id="postscript" data-sub="postscript"&gt;`), so it is covered only by the end snap.
+- `.article-body [id] { scroll-margin-top: 6rem }` (`ProjectLayout.astro` near `:585`) affects anchor jumps. SubNav links to `#postscript`, `#examples`, and others jump to a spot that mandatory snap may then re-snap to the nearest of the two deep-dive points.
+- `Walkthrough.astro:17-29` is an aspect-video box in a `min-height: 100dvh` section, so the gap between the end of the deep dive and the start of the walkthrough is about a full viewport. That makes the snap jump a "hump".
+- `caseStudy.ts:85-103` uses a 40%-viewport line to choose the active section and sub-item. The last sub-item can lag at the very end.
+
+## J. Title descenders clipped on first load
+
+- Project Overview headline: `src/components/case-study/Overview.astro:68-80` and `:198-207`. `.overview-headline` is Redaction 35, `line-height: 0.9444`, `letter-spacing: -0.03em`. Each word is `&lt;span data-ov="word" class="inline-block …"&gt;`.
+- `ProjectLayout.astro:519` sets `[data-ov] { opacity: 0 }`. `caseStudy.ts:152-160` animates the words with Motion: `opacity`, `y: [28,0]`, and `filter: blur(8px)→blur(0)` (blur and transform land on the inline-block word spans). The nearby layout CSS has no `overflow: hidden` on this path.
+- Home preview: `ProjectShowcase.astro:126` is `&lt;h1 data-animate class="preview-headline"&gt;`. `:364-372` has `line-height: 0.94`. The fade-up is in `animations.ts:7-23` (opacity, y, no blur), with `global.css:307-309` setting `[data-animate]{opacity:0}`.
+- Start page: `src/pages/index.astro:22-27`. The h1 is `data-animate`, with `&lt;span class="leading-[0.94]"&gt;` inside a flex h1.
+- I found no `overflow: hidden` on the headline or its ancestors. The clipping is not coming from a mask-reveal. The likely cause is the combination of line-height under 1, `inline-block` words, and the animated transform and filter layer. During the animation the compositing layer is probably cropped to the line box.
+- Fix:
+  - Add vertical padding to the words and offset it with negative margin, for example `padding-block: 0.12em; margin-block: -0.12em`.
+  - Or raise line-height to about 1.1.
+  - Also set `overflow: visible` on `.overview-headline` and `.hero-title`, and add the same padding to `.preview-headline` and the start-page h1.
+- I could not confirm which element clips, so check in devtools. `font-display: swap` is set for Redaction (`global.css:46-59`) and a swap could also contribute.</result>
+<usage><subagent_tokens>190653</subagent_tokens><tool_uses>55</tool_uses><duration_ms>403448</duration_ms></usage>
+</task-notification>
+
+---
+
+All of the loops look like this

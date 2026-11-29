@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01W5Pvoia9KzX3heC3oSZvGH",
+  "agent_id": "a59ef64a874ab0822",
+  "subagent_type": "Explore",
+  "task_description": "Explore Watchtower and Undercurrent demos",
+  "token_usage": {
+    "input_tokens": 28,
+    "cache_creation_tokens": 106690,
+    "cache_read_tokens": 967384,
+    "output_tokens": 12829,
+    "api_call_count": 14
+  },
+  "started_at": "2026-11-29T11:31:13.425714-05:00",
+  "completed_at": "2026-11-29T11:32:50.289521-05:00"
+}

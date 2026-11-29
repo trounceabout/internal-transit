@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M8M3A249D7NDYFCQ8JVXV8B1",
+  "strategy": "manual-commit",
+  "branch": "fix/polish-pass-1",
+  "checkpoints_count": 4,
+  "files_touched": [
+    "src/components/MobileSectionBar.astro",
+    "src/components/SocialLinks.astro",
+    "src/layouts/TopNav.astro"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 90,
+    "cache_creation_tokens": 112339,
+    "cache_read_tokens": 5127218,
+    "output_tokens": 28009,
+    "api_call_count": 39,
+    "subagent_tokens": {
+      "input_tokens": 158,
+      "cache_creation_tokens": 450686,
+      "cache_read_tokens": 8823420,
+      "output_tokens": 90208,
+      "api_call_count": 79
+    }
+  }
+}
