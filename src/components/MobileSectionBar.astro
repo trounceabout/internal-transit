@@ -12,7 +12,7 @@ interface Props {
   // Marker attribute for the page's script, e.g. "data-subnav-mobile".
   navAttr: string;
   // Take up its own space in the flow (About). By default the bar floats over
-  // the top of the next section instead (case study, where sections snap).
+  // the top of the next section instead (case study).
   inFlow?: boolean;
 }
 
@@ -52,7 +52,7 @@ const marker = { [navAttr]: "" };
     overflow-x: auto;
     scrollbar-width: none;
     /* Not part of the flow: the next section starts where the bar starts, so
-       adding the bar doesn't push content (or snap points) down. */
+       adding the bar doesn't push the content down. */
     margin: 0 -1.5rem -2.75rem;
     padding: 0 1.5rem;
     background-image: linear-gradient(

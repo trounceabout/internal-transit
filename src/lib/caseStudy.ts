@@ -3,8 +3,8 @@
 // Overview's entrance animation.
 //
 // The page is one long scroll made of full-screen sections (#overview,
-// #deep-dive, #walkthrough, #gallery) that CSS scroll-snap aligns to. Nothing
-// here controls the scrolling itself — it only *observes* it.
+// #deep-dive, #walkthrough, #gallery). Nothing here controls the scrolling
+// itself — it only *observes* it.
 import { animate, stagger } from "motion";
 import { prefersReducedMotion } from "@/lib/animations";
 

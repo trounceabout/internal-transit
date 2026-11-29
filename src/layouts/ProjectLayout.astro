@@ -1,9 +1,8 @@
 ---
 // ProjectLayout.astro — wraps an individual project's case-study page.
 //
-// A case study is one page made of four full-screen sections the reader
-// scrolls through, with CSS scroll-snap aligning each to the top of the
-// screen:
+// A case study is one page made of four full-height sections the reader
+// scrolls through (no scroll snapping; the page scrolls freely):
 //   Overview     — an oversized title-slide presentation (Overview.astro)
 //   Deep dive    — the write-up: the MDX body passed in through <slot />
 //   Walkthrough  — the Loom recording (Walkthrough.astro)
@@ -157,9 +156,9 @@ const actions: NavAction[] = [
     style={colorVars}
     class="mx-auto -mt-20 w-full max-w-[1248px] px-6 lg:grid lg:grid-cols-[260px_minmax(0,900px)] lg:gap-10"
   >
-    <!-- The -mt-20 pulls this up by the sticky header's height (h-20), so the
-         Overview starts at the very top of the page and its snap point is
-         scroll position 0, with the header floating over it. -->
+    <!-- The -mt-20 pulls this up by the header's height (h-20), so the
+         Overview starts at the very top of the page (scroll position 0), with
+         the header sitting over it. -->
     <!-- Side nav: sticky so it stays put while the sections scroll past.
          Hidden on narrow screens for now (small-screen pass comes later). -->
     <!-- It fades away on the Overview, which is a full-width presentation. -->
@@ -513,16 +512,14 @@ const actions: NavAction[] = [
     text-underline-position: from-font;
   }
 
-  /* ─── Case-study page: snap sections ─────────────────────────────────────── */
-  /* Each section fills the screen and snaps to its top edge. `mandatory` makes
-     the browser always settle on a section start, but a section taller than
-     the screen (the deep dive) still scrolls freely inside; only once you
-     reach its end does it ask for roughly half a screen more of scroll before
-     it snaps forward to the next section — that's the "hump". Scoped with
-     :has() so it only applies on pages that contain a case study. */
-  :global(html:has([data-case-study])) {
-    scroll-snap-type: y mandatory;
-  }
+  /* ─── Case-study page: full-height sections ──────────────────────────────── */
+  /* Each section is at least one screen tall, but there is no scroll snapping:
+     the page scrolls freely, so a light touch of the wheel in the Overview no
+     longer throws you a whole section down, scrolling back up from the
+     Walkthrough lands where you'd expect, and the Postscript at the end of the
+     deep dive can be read. (A `mandatory` snap on sections taller than the
+     screen made all three of those go wrong.) Smooth scrolling stays, so the
+     side nav's anchor links glide instead of jumping. */
   @media (prefers-reduced-motion: no-preference) {
     :global(html:has([data-case-study])) {
       scroll-behavior: smooth;
@@ -533,18 +530,7 @@ const actions: NavAction[] = [
       opacity: 0;
     }
   }
-  /* The deep dive and gallery are taller than the screen. With only a `start`
-     snap point they have nothing to rest on at their bottom: scrolling down
-     jumped straight on to the next section before the end (the postscript) was
-     readable, and scrolling back up shot to the section's top. `start end` adds
-     a second snap point with the section's bottom edge at the bottom of the
-     screen, and the browser still scrolls freely between the two. */
-  #deep-dive,
-  #gallery {
-    scroll-snap-align: start end;
-  }
   .case-section {
-    scroll-snap-align: start;
     min-height: 100dvh;
     /* Top: room for the sticky header, plus the section chip bar on small
        screens (below lg, where the side nav is replaced by that bar). Bottom:
