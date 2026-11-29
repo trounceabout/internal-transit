@@ -367,14 +367,44 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
   }
 
   /* ─── Theme: segmented control ───────────────────────────────────────── */
+  /* The selected "pill" is one shared element (::before) that slides between
+     options instead of each button painting its own background. --i is the
+     selected option's index (0-2), read from aria-checked with :has(), so the
+     script doesn't need to know about the animation at all. The three buttons
+     are equal width (flex: 1), so one step = a button's width + the 2px gap. */
   .settings-segments {
+    --i: 0;
+    position: relative;
     display: flex;
     gap: 2px;
     padding: 2px;
     border-radius: 8px;
     background-color: var(--portfolio-keycap);
   }
+  .settings-segments:has(.settings-segment:nth-child(2)[aria-checked="true"]) {
+    --i: 1;
+  }
+  .settings-segments:has(.settings-segment:nth-child(3)[aria-checked="true"]) {
+    --i: 2;
+  }
+  .settings-segments::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    width: calc((100% - 8px) / 3);
+    border-radius: 6px;
+    background-color: var(--portfolio-ink);
+    transform: translateX(calc(var(--i) * (100% + 2px)));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .settings-segments::before {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
   .settings-segment {
+    position: relative;
     display: flex;
     flex: 1;
     align-items: center;
@@ -387,12 +417,9 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     color: var(--portfolio-muted);
     font: inherit;
     cursor: pointer;
-    transition:
-      background-color 0.15s ease-out,
-      color 0.15s ease-out;
+    transition: color 0.2s ease-out;
   }
   .settings-segment[aria-checked="true"] {
-    background-color: var(--portfolio-ink);
     color: var(--portfolio-bg);
   }
   .settings-segment:not([aria-checked="true"]):hover {
