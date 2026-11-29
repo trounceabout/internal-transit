@@ -1,0 +1,15 @@
+Push to PR
+
+---
+
+The hover effect and arrows still aren't consistently working on the Projects page. It was working just fine until the CRT and button sounds were added.
+
+The popover is also still not closing when you click outside of it
+
+---
+
+I turned the slider to 0 and all the bugs are gone. Everything works as intended
+
+---
+
+Just did the second one and it fixed it
