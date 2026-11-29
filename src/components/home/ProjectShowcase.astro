@@ -6,9 +6,10 @@
 // first project. Selecting an icon is an ordinary link click handled by
 // Astro's client-side router, which swaps the preview underneath while the
 // icon bar — marked `transition:persist` — stays in the DOM. Because the same
-// element survives, CSS transitions animate the new selection growing and the
-// old one shrinking, and a small script slides the bar so the selected icon
-// stays in view.
+// element survives, CSS transitions animate the colour change between tiles,
+// and a small script slides the bar so the selected icon stays in view. Every
+// tile stays the same size; the selected one just fills with its colour and
+// hides its label.
 //
 // Layout follows Figma's "Home — Library" frame: a column whose left gutter
 // (176px at lg+, see "Page grid" in global.css) holds the meta labels, with the
@@ -65,7 +66,7 @@ const after =
 
 <main
   style="max-width: calc(var(--page-max) + 3rem);"
-  class="mx-auto w-full px-6 pt-[70px] pb-8"
+  class="mx-auto w-full px-6 pt-[70px]"
 >
   <!-- Icon bar. Persisted across navigations (see the header comment). From lg
        up its left padding is the page gutter, which lines the first tile up with
@@ -75,7 +76,7 @@ const after =
     aria-label="Projects"
     data-project-bar
     style={`--bar-shift: ${barShift}px;`}
-    class="project-bar -mx-6 flex items-center gap-6 overflow-x-auto px-6 lg:overflow-x-clip lg:pl-[calc(1.5rem+var(--page-gutter))]"
+    class="project-bar vt-project-bar -mx-6 flex items-center gap-6 overflow-x-auto px-6 lg:overflow-x-clip lg:pl-[calc(1.5rem+var(--page-gutter))]"
   >
     {
       projects.map((project, index) => {
@@ -83,6 +84,7 @@ const after =
         return (
           <a
             href={`/home/${project.id}`}
+            tabindex="0"
             data-project-tile
             data-slug={project.id}
             data-first={index === 0 ? "" : undefined}
@@ -216,8 +218,8 @@ const after =
      Instead every tile slides left by --bar-shift, which the script keeps in
      step with the selection, so the selected tile always sits at the text
      column's left edge and the tiles before it tuck into the gutter (Figma:
-     the second project's tile is at x=176, the first at x=80). The tiles'
-     width change and this slide share one easing, so they move together. */
+     the second project's tile is at x=176, the first at x=80). Every tile is
+     the same 72px wide, so the shift is a fixed step per position. */
   @media (min-width: 64rem) {
     .project-tile {
       transform: translateX(var(--bar-shift, 0px));
@@ -225,27 +227,18 @@ const after =
   }
   @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
     .project-tile {
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
     }
   }
 
   /* ─── Cartridge tiles ──────────────────────────────────────────────────── */
   /* Figma's tiles aren't rounded squares: each corner is a little pixel
      staircase. --u is the size of one stair step; the clip-path below uses 3
-     steps per corner. It's registered as a <length> so it can animate when a
-     tile grows from small to selected. */
-  @property --u {
-    syntax: "<length>";
-    inherits: true;
-    initial-value: 1.5px;
-  }
-
+     steps per corner. All tiles share one size, so --u never changes. */
   .tile {
     --u: 1.5px;
-    --tile-size: 72px;
-    --icon-size: 32px;
-    width: var(--tile-size);
-    height: var(--tile-size);
+    width: 72px;
+    height: 72px;
     /* Unselected: the project color at 15% (same tint as the detail chips). */
     background-color: color-mix(in srgb, var(--icon-color) 15%, transparent);
     color: var(--icon-color);
@@ -281,20 +274,18 @@ const after =
     );
   }
   .tile :global(svg) {
-    width: var(--icon-size);
-    height: var(--icon-size);
+    width: 32px;
+    height: 32px;
   }
   .project-tile--soon .tile {
     background-color: var(--portfolio-keycap);
     color: var(--portfolio-muted);
   }
 
-  /* The selected tile: 128px, solid project color, cream icon at 56px, with a
-     drop shadow on its wrapper (clip-path would cut off a box-shadow). */
+  /* The selected tile: same size as the others, but a solid project color with
+     a cream icon, and a drop shadow on its wrapper (clip-path would cut off a
+     box-shadow). */
   .project-tile[aria-current="page"] .tile {
-    --u: 2.5px;
-    --tile-size: 128px;
-    --icon-size: 56px;
     background-color: var(--icon-color);
     color: #fff9f2;
   }
@@ -303,11 +294,14 @@ const after =
   }
 
   /* Labels: 12px mono, 0.5px tracking, truncated to the 72px tile width. The
-     selected tile keeps its (invisible) label so the column stays 152px tall,
-     which is what vertically centers the smaller tiles beside it. */
+     16px line height leaves room for descenders (the "p" and "g" in a name)
+     inside the box, since overflow: hidden clips anything past it. The selected
+     tile fades its label out instead of removing it, so every column keeps the
+     same height. */
   .tile-label {
     width: 72px;
     height: 16px;
+    line-height: 16px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -317,27 +311,41 @@ const after =
     color: var(--portfolio-muted);
   }
   .project-tile[aria-current="page"] .tile-label {
-    visibility: hidden;
+    opacity: 0;
   }
 
-  a.project-tile:not([aria-current="page"]):hover .tile {
+  /* The wrapper is a block with the tile's footprint so it can carry a shadow. */
+  .tile-wrap {
+    display: block;
+    border-radius: 4px;
+  }
+  /* Hover: lift 2px and show a shadow from the themed --tile-hover-shadow token
+     (stronger in dark mode, where a black shadow is hard to see). It's a
+     box-shadow on the wrapper, not a drop-shadow filter on the tile: a
+     box-shadow is only painted outside the box, so it can't show through the
+     tile's translucent fill and darken the icon, and it animates quickly. The
+     wrapper (not the clipped tile) carries it because clip-path would cut off a
+     shadow on the tile itself. */
+  a.project-tile:not([aria-current="page"]):hover .tile-wrap,
+  a.project-tile:not([aria-current="page"]):focus-visible .tile-wrap {
     transform: translateY(-2px);
+    box-shadow: var(--tile-hover-shadow);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .tile {
       transition:
-        width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        height 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        --u 0.35s cubic-bezier(0.22, 1, 0.36, 1),
         background-color 0.25s ease-out,
-        color 0.25s ease-out,
-        transform 0.2s ease-out;
+        color 0.25s ease-out;
     }
-    .tile :global(svg) {
+    .tile-wrap {
       transition:
-        width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow 0.15s ease-out,
+        transform 0.15s ease-out,
+        filter 0.25s ease-out;
+    }
+    .tile-label {
+      transition: opacity 0.25s ease-out;
     }
   }
 
@@ -473,9 +481,8 @@ const after =
     });
 
     // From lg, shift every tile left so the selected one lines up with the text
-    // column (see --bar-shift in the CSS). Tiles before the selected one end up
-    // 72px wide, so the shift is a fixed step per position and doesn't depend on
-    // where the width transition currently is.
+    // column (see --bar-shift in the CSS). Every tile is 72px wide, so the
+    // shift is a fixed step per position.
     const gap = parseFloat(getComputedStyle(bar).columnGap) || 24;
     bar.style.setProperty(
       "--bar-shift",
@@ -483,9 +490,9 @@ const after =
     );
 
     // Below lg the bar scrolls sideways instead: slide it (not the page) so the
-    // selected tile sits in the middle. 128 is the selected tile's final width.
+    // selected tile sits in the middle (tiles are 72px wide).
     if (window.matchMedia("(min-width: 64rem)").matches) return;
-    const left = active.offsetLeft - (bar.clientWidth - 128) / 2;
+    const left = active.offsetLeft - (bar.clientWidth - 72) / 2;
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;

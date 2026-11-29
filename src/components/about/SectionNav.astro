@@ -19,6 +19,7 @@ const { sections } = Astro.props;
     sections.map((section, index) => (
       <a
         href={`#${section.id}`}
+        tabindex="0"
         data-section-link={section.id}
         aria-current={index === 0 ? "true" : "false"}
         class="section-link"
@@ -133,15 +134,6 @@ const { sections } = Astro.props;
       links.forEach((link) => {
         const isCurrent = link.dataset.sectionLink === current?.id;
         link.setAttribute("aria-current", String(isCurrent));
-        // In the mobile chip bar, slide the row so the current chip stays in
-        // view (scrolling the bar itself, never the page).
-        const bar = link.closest<HTMLElement>(".mobile-bar");
-        if (isCurrent && bar) {
-          bar.scrollTo({
-            left: link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2,
-            behavior: "smooth",
-          });
-        }
       });
     }
 

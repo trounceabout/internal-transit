@@ -8,6 +8,19 @@ import { ClientRouter } from "astro:transitions";
 import TopNav from "@/layouts/TopNav.astro";
 import BottomNav from "@/layouts/BottomNav.astro";
 import type { NavAction } from "@/layouts/BottomNav.astro";
+// Font files, imported as URLs so the preload links below point at the same
+// hashed files the stylesheet loads. Only the faces used above the fold.
+import plexMono400 from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
+import plexMono500 from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2?url";
+import plexSans from "@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url";
+
+const preloadFonts = [
+  plexMono400,
+  plexMono500,
+  plexSans,
+  "/fonts/Redaction_35-Regular.woff2",
+  "/fonts/Redaction_35-Italic.woff2",
+];
 
 interface Props {
   title: string;
@@ -37,6 +50,10 @@ const {
   actions = [],
 } = Astro.props;
 const hasBottomNav = actions.length > 0;
+// The Projects page puts the bar in the page flow (80px under the content);
+// every other page pins it to the bottom of the viewport.
+const inlineBottomNav = hasBottomNav && page === "home";
+const fixedBottomNav = hasBottomNav && !inlineBottomNav;
 ---
 
 <!doctype html>
@@ -65,6 +82,20 @@ const hasBottomNav = actions.length > 0;
          instead of reloading, so the persistent nav doesn't flash. -->
     <ClientRouter />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Start downloading the main fonts straight away instead of after the
+         stylesheet has been parsed. Fonts need `crossorigin` to be preloaded,
+         even from the same origin. -->
+    {
+      preloadFonts.map((href) => (
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          href={href}
+          crossorigin
+        />
+      ))
+    }
     <meta name="description" content={description} />
     <!-- Format: "Page Title — Cody Keisler" for inner pages.
          The em-dash separator is a common SEO/UX convention for site branding. -->
@@ -87,22 +118,41 @@ const hasBottomNav = actions.length > 0;
     class:list={[
       "bg-portfolio-page flex min-h-screen flex-col overflow-x-hidden font-mono",
       // Leave room so the fixed bottom bar never covers the end of the page.
-      hasBottomNav && "pb-24",
+      fixedBottomNav && "pb-24",
     ]}
   >
     {hideTopNav ? null : <TopNav />}
     <div class="flex-1">
       <slot />
+      {inlineBottomNav ? <BottomNav actions={actions} inline /> : null}
     </div>
-    {hasBottomNav ? <BottomNav actions={actions} /> : null}
+    {fixedBottomNav ? <BottomNav actions={actions} /> : null}
     <script>
       import { runFadeUpStagger } from "@/lib/animations";
       import { initShortcuts } from "@/lib/shortcuts";
 
       initShortcuts();
+
+      // Switching between Projects-page previews swaps the content in place, so
+      // the router's cross-fade does the transition and the text shouldn't also
+      // fade up from nothing (that read as the preview blinking). Mark those
+      // swaps on <html> before the new page paints; global.css shows the
+      // [data-animate] elements straight away while it is set.
+      let lastPath = location.pathname;
+      document.addEventListener("astro:after-swap", () => {
+        const path = location.pathname;
+        const inPlace =
+          lastPath.startsWith("/home") && path.startsWith("/home");
+        document.documentElement.toggleAttribute("data-swap-in-place", inPlace);
+        lastPath = path;
+      });
+
       // Runs on first load and again after every client-side navigation, so
       // each new page's [data-animate] elements fade in.
-      document.addEventListener("astro:page-load", () => runFadeUpStagger());
+      document.addEventListener("astro:page-load", () => {
+        if (document.documentElement.hasAttribute("data-swap-in-place")) return;
+        runFadeUpStagger();
+      });
     </script>
     <!-- Vercel Speed Insights — tracks real user performance data -->
     <SpeedInsights />

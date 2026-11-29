@@ -3,10 +3,10 @@
 // Overview's entrance animation.
 //
 // The page is one long scroll made of full-screen sections (#overview,
-// #deep-dive, #walkthrough, #gallery) that CSS scroll-snap aligns to. Nothing
-// here controls the scrolling itself — it only *observes* it.
+// #deep-dive, #walkthrough, #gallery). Nothing here controls the scrolling
+// itself — it only *observes* it.
 import { animate, stagger } from "motion";
-import { prefersReducedMotion } from "@/lib/animations";
+import { fontsReady, prefersReducedMotion } from "@/lib/animations";
 
 // Everything we attach to window/document is removed through this controller
 // when the reader navigates away, so listeners never pile up across
@@ -26,11 +26,11 @@ export function initCaseStudy() {
   const sections = [...root.querySelectorAll<HTMLElement>("[data-section]")];
   const subItems = [...root.querySelectorAll<HTMLElement>("[data-sub]")];
   const subnav = document.querySelector<HTMLElement>("[data-subnav]");
-  // Top-level links appear twice: in the desktop side nav and in the mobile
-  // chip bar (only one is visible at a time). Keep both in sync.
+  // Top-level links in the side nav (it is hidden below the lg breakpoint, so
+  // small screens have no section nav on case studies).
   const sectionLinks = [
     ...document.querySelectorAll<HTMLElement>(
-      "[data-subnav] [data-section-link], [data-subnav-mobile] [data-section-link]",
+      "[data-subnav] [data-section-link]",
     ),
   ];
   const subLinks = subnav
@@ -53,15 +53,6 @@ export function initCaseStudy() {
     sectionLinks.forEach((link) => {
       const isCurrent = link.dataset.sectionLink === id;
       link.setAttribute("aria-current", String(isCurrent));
-      // In the mobile chip bar, slide the row so the current chip stays in
-      // view (scrolling the bar itself, never the page).
-      const bar = link.closest<HTMLElement>("[data-subnav-mobile]");
-      if (isCurrent && bar) {
-        bar.scrollTo({
-          left: link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2,
-          behavior: "smooth",
-        });
-      }
     });
     // Bottom-nav actions that only apply to certain sections.
     bottomActions.forEach((el) => {
@@ -116,13 +107,13 @@ export function initCaseStudy() {
   window.addEventListener("resize", onScroll, { passive: true, signal });
   update();
 
-  playOverviewEntrance(root);
+  void playOverviewEntrance(root);
 }
 
 // ─── Overview entrance ─────────────────────────────────────────────────────
 // Basic first pass: the icon tile springs in, the headline's words rise and
 // de-blur one after another, then the description and facts fade up.
-function playOverviewEntrance(root: HTMLElement) {
+async function playOverviewEntrance(root: HTMLElement) {
   const q = (name: string) => [
     ...root.querySelectorAll<HTMLElement>(`[data-ov="${name}"]`),
   ];
@@ -140,6 +131,11 @@ function playOverviewEntrance(root: HTMLElement) {
     });
     return;
   }
+
+  // Wait for the web fonts before starting: the headline is set in Redaction,
+  // and a font arriving mid-animation re-flows the words as they rise in.
+  await fontsReady();
+  if (!root.isConnected) return;
 
   // The hero artwork springs in; the headline's words rise and de-blur one
   // after another; then the project chip, description, and the menu + details

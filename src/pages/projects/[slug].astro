@@ -10,26 +10,31 @@ export async function getStaticPaths() {
     (a, b) => a.data.order - b.data.order,
   );
   return projects.map((project, index) => {
-    // "Next project" wraps around to the first after the last.
+    // "Next project" wraps around to the first after the last, and "Previous
+    // project" wraps around to the last before the first.
     const nextProject = projects[(index + 1) % projects.length];
+    const prevProject =
+      projects[(index - 1 + projects.length) % projects.length];
     return {
       // Entries are addressed by .id (the filename) rather than .slug.
       params: { slug: project.id },
       props: {
         project,
         next: { slug: nextProject.id, name: nextProject.data.name },
+        prev: { slug: prevProject.id, name: prevProject.data.name },
       },
     };
   });
 }
 
-const { project, next } = Astro.props;
+const { project, next, prev } = Astro.props;
 const { Content } = await render(project);
 ---
 
 <ProjectLayout
   slug={project.id}
   next={next}
+  prev={prev}
   name={project.data.name}
   tagline={project.data.tagline}
   icon={projectIconMap[project.data.icon]}

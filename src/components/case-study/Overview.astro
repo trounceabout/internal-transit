@@ -81,7 +81,7 @@ const words = tagline.split(" ").map((text) => {
 
       <div data-ov="name" class="project-chip">
         <span class="chip-tile">
-          <Icon width={15} height={15} />
+          <Icon width={20} height={20} />
         </span>
         <span class="chip-name">{name}</span>
       </div>
@@ -194,6 +194,23 @@ const words = tagline.split(" ").map((text) => {
     gap: 48px;
     width: 100%;
   }
+  /* Each word is its own inline-block that animates with opacity, a transform
+     and a blur on a separate layer. With the 0.94 line height the word's box is
+     shorter than Redaction's descenders (the "g" in "going", the "p" in
+     "Rethinking"), and a layer is clipped to its box while it animates, so the
+     tails were cut off until the animation finished. Padding adds room inside
+     the box and the equal negative margin cancels it out again, so the layout
+     doesn't move. */
+  .overview-headline [data-ov="word"] {
+    padding-block: 0.2em;
+    margin-block: -0.2em;
+    /* The glyphs also overhang the box sideways: the italic accent slants past
+       its advance width, and the -0.03em tracking pulls each letter into the
+       next. Same trick on the horizontal axis. */
+    padding-inline: 0.12em;
+    margin-inline: -0.12em;
+  }
+
   /* Redaction 35 at 72px, 0.94 line height, -2.16px tracking, centered. */
   .overview-headline {
     max-width: 888px;
@@ -206,7 +223,7 @@ const words = tagline.split(" ").map((text) => {
     color: var(--portfolio-ink);
   }
 
-  /* "Project Ping": a 24px tile in the project's tint, then the name. */
+  /* "Project Ping": a 32px tile (20px icon) in the project's tint, then the name. */
   .project-chip {
     display: flex;
     align-items: center;
@@ -216,9 +233,9 @@ const words = tagline.split(" ").map((text) => {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
     background-color: color-mix(in srgb, var(--icon-color) 15%, transparent);
     color: var(--icon-color);
   }

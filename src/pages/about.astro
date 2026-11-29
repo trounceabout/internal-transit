@@ -7,7 +7,6 @@ import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ProjectRow from "@/components/ProjectRow.astro";
 import SectionNav from "@/components/about/SectionNav.astro";
-import MobileSectionBar from "@/components/MobileSectionBar.astro";
 import { projectIconMap } from "@/lib/projectIconMap";
 import { Github } from "pixelarticons/react/Github";
 import { Discord } from "pixelarticons/react/Discord";
@@ -43,17 +42,16 @@ const elsewhere = [
     >
       <span>Hi, I’m</span>
       <span class="about-hero-name italic">Cody</span>
-      <span
-        role="img"
-        aria-label="Pixel-art portrait of Cody"
-        class="about-portrait bg-portfolio-ink"></span>
+      <img
+        src="/portrait-sticker.svg"
+        alt="Pixel-art portrait of Cody"
+        class="about-portrait"
+      />
     </h1>
 
     <div class="lg:grid lg:grid-cols-[260px_minmax(0,900px)] lg:gap-10">
-      <!-- Small screens: a row of chips instead of the side nav. -->
-      <MobileSectionBar items={sections} navAttr="data-section-nav" inFlow />
-
-      <!-- Side nav: sticky, shown from the lg breakpoint up. -->
+      <!-- Side nav: sticky, shown from the lg breakpoint up. Small screens have
+           no section nav. -->
       <aside class="hidden lg:block">
         <div class="sticky top-28">
           <SectionNav sections={sections} />
@@ -78,7 +76,7 @@ const elsewhere = [
             {intro.body}
           </p>
 
-          <dl class="m-0 flex flex-col gap-4 pt-4">
+          <dl class="m-0 flex flex-col gap-8 pt-4">
             <div class="fact-row">
               <dt class="fact-label">Role</dt>
               <dd class="fact-value">{facts.role}</dd>
@@ -87,13 +85,18 @@ const elsewhere = [
               <dt class="fact-label">Based in</dt>
               <dd class="m-0 flex min-w-0 flex-col gap-3">
                 <span class="fact-value">{facts.basedIn}</span>
-                <!-- Map: the dot-matrix graphic from Figma (public/about/map-dots.svg),
-                     centered in a dark framed panel. -->
+                <!-- Map: the dot-matrix graphic from Figma, centred in a framed
+                     panel. It is four single-colour layers (public/about/map-*.svg)
+                     drawn as masks, so each layer's colour can follow the theme. -->
                 <div
                   class="map-frame"
                   role="img"
                   aria-label="Map of Rock Hill, SC"
                 >
+                  <span class="map-layer map-layer--water"></span>
+                  <span class="map-layer map-layer--green"></span>
+                  <span class="map-layer map-layer--pink"></span>
+                  <span class="map-layer map-layer--roads"></span>
                 </div>
               </dd>
             </div>
@@ -274,18 +277,17 @@ const elsewhere = [
     padding-right: 0.08em;
     margin-right: -0.08em; /* keeps the padding from adding to the layout width */
   }
-  /* The pixel portrait is a single-color SVG, so it's drawn as a mask over an
-     ink-colored box to follow the theme (same technique as the start page).
-     168px at 156px, starting 794px from the left edge of the name. */
+  /* The portrait is a "sticker": it carries its own outline and colours, so it
+     looks the same in both themes (as it does in dark mode) and is a plain
+     image rather than a theme-coloured mask. 168px at 156px, starting 794px
+     from the left edge of the name. */
   .about-portrait {
     position: absolute;
     top: 0;
     left: 5.09em;
     width: 1.077em;
     height: 1.077em;
-    -webkit-mask: url("/cody-pixel-portrait-transparent.svg") center / contain
-      no-repeat;
-    mask: url("/cody-pixel-portrait-transparent.svg") center / contain no-repeat;
+    object-fit: contain;
   }
 
   /* ─── Quick facts ──────────────────────────────────────────────────────── */
@@ -315,17 +317,64 @@ const elsewhere = [
     color: var(--portfolio-ink);
   }
 
-  /* The map: a dark panel with the dot-matrix graphic centered in it (680 x 591,
-     cropped to the 204px-tall frame), using the shared media-frame shadow. */
+  /* The map: a panel with the dot-matrix graphic centred in it (680 x 591,
+     cropped to the 204px-tall frame), using the shared media-frame shadow. The
+     graphic is four masked layers, so the panel and each layer take their colour
+     from the variables below: the dark set is the original Figma map, the light
+     set keeps the same hues but darker and richer so they read on a light panel. */
   .map-frame {
+    --map-bg: #0c0c0e;
+    --map-roads: #eace7a;
+    --map-water: #5879ea;
+    --map-green: #62a352;
+    --map-pink: #cfb3b3;
+    position: relative;
     height: 204px;
+    overflow: hidden;
     border-radius: 0.5rem;
-    background-color: #0c0c0e;
-    background-image: url("/about/map-dots.svg");
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: 680px 591px;
+    background-color: var(--map-bg);
     box-shadow: var(--media-frame-shadow);
+    transition: background-color 0.2s ease-out;
+  }
+  :global(html:not(.dark)) .map-frame {
+    --map-bg: #efe6d8;
+    --map-roads: #d4a017;
+    --map-water: #3f63d4;
+    --map-green: #3f8a35;
+    --map-pink: #c28f8f;
+  }
+  .map-layer {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 680px;
+    height: 591px;
+    transform: translate(-50%, -50%);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    transition: background-color 0.2s ease-out;
+  }
+  .map-layer--roads {
+    background-color: var(--map-roads);
+    -webkit-mask-image: url("/about/map-roads.svg");
+    mask-image: url("/about/map-roads.svg");
+  }
+  .map-layer--water {
+    background-color: var(--map-water);
+    -webkit-mask-image: url("/about/map-water.svg");
+    mask-image: url("/about/map-water.svg");
+  }
+  .map-layer--green {
+    background-color: var(--map-green);
+    -webkit-mask-image: url("/about/map-green.svg");
+    mask-image: url("/about/map-green.svg");
+  }
+  .map-layer--pink {
+    background-color: var(--map-pink);
+    -webkit-mask-image: url("/about/map-pink.svg");
+    mask-image: url("/about/map-pink.svg");
   }
 
   /* ─── Section eyebrows and rows ────────────────────────────────────────── */

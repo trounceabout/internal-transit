@@ -139,6 +139,12 @@
   --cartridge-shadow: drop-shadow(0px 3px 6px rgba(0, 0, 0, 0.2))
     drop-shadow(0px 0px 0.5px rgba(0, 0, 0, 0.15));
 
+  /* Hover shadow for the Projects page's icon tiles (a box-shadow, so it is
+       only painted outside the tile). Deliberately stronger than the resting
+       cartridge shadow so it is clearly visible on hover. */
+  --tile-hover-shadow:
+    0px 5px 12px 0px rgba(0, 0, 0, 0.3), 0px 1px 3px 0px rgba(0, 0, 0, 0.22);
+
   /* Pressed ("depressed") button elevation — the raised --media-frame-shadow
        collapses to a tight, low shadow while a button is :active, which
        together with the scale-down reads as the button sinking toward the
@@ -170,6 +176,10 @@
     inset 0px 0px 0.5px 0px rgba(255, 255, 255, 0.3);
   --cartridge-shadow: drop-shadow(0px 4px 7px rgba(0, 0, 0, 0.85))
     drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.5));
+  /* A black shadow barely shows on a near-black page, so this one is larger,
+       softer and fully opaque at its core. */
+  --tile-hover-shadow:
+    0px 8px 20px 0px rgba(0, 0, 0, 1), 0px 3px 6px 0px rgba(0, 0, 0, 0.85);
   --lightbox-backdrop: rgba(24, 24, 27, 0.7);
   --section-border-color: #3c3c44;
   --portfolio-bg-gradient: linear-gradient(to bottom, #242429, #18181b);
@@ -198,19 +208,9 @@
 :root {
   --page-max: 1200px;
   --page-gutter: 0px;
-  /* Space above the nav row inside the 80px sticky header: Figma puts the nav
-     41px down on the Projects page and 56px down on the other pages. */
-  --nav-top: 41px;
-}
-/* Bottom action bar: 58px above the window bottom on the Projects page, but
-   only 10px on the case-study pages (Figma "Nav on initial load and on scroll
-   up": the footer row's own 10px padding sits flush with the window edge). */
-body[data-page="case-study"] {
-  --bottom-offset: 10px;
-}
-/* About: a plain 1200px column with the nav 56px down, as in Figma. */
-body[data-page="about"] {
-  --nav-top: 56px;
+  /* Space above the nav row inside the 80px header. The nav sits 40px from the
+     top of the page everywhere, matching the Projects page. */
+  --nav-top: 40px;
 }
 @media (min-width: 64rem) {
   /* Home / Projects: 990px column, 176px gutter (152px label column + 24px gap). */
@@ -230,13 +230,10 @@ body[data-page="about"] {
   body[data-page="case-study"] {
     --page-max: 1200px;
     --page-gutter: 300px;
-    --bottom-gutter: 310px;
     --bottom-gap: 37px;
-    --nav-top: 56px;
   }
   body[data-page="case-study"][data-section="overview"] {
     --page-gutter: 0px;
-    --bottom-gutter: 160px;
   }
 }
 
@@ -304,8 +301,21 @@ body[data-page="about"] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Clicking a section in the About page's side nav glides to it instead of
+     jumping. (The case-study pages set the same for their own side nav.) */
+  html:has(body[data-page="about"]) {
+    scroll-behavior: smooth;
+  }
   [data-animate] {
     opacity: 0;
+  }
+  /* Moving between two Projects-page previews (/home/ping -> /home/watchtower)
+     swaps the preview in place. The router's cross-fade already blends old into
+     new, so the new text is shown straight away instead of starting at 0 and
+     fading up again (which read as the content blinking out and back in).
+     BaseLayout sets this attribute for those swaps only. */
+  html[data-swap-in-place] [data-animate] {
+    opacity: 1;
   }
 }
 
@@ -316,26 +326,69 @@ body[data-page="about"] {
    clip-path keyframe reveals the new-theme screenshot as an expanding line
    sweeping across, with the old screenshot sitting untouched underneath —
    so each side of the line is already showing its correct final theme. */
-::view-transition-old(root),
-::view-transition-new(root) {
+/* Only while the theme is being toggled (theme.ts sets and clears the data
+   attribute): page navigations keep the router's default cross-fade. */
+html[data-theme-sweep-direction]::view-transition-old(root),
+html[data-theme-sweep-direction]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+html[data-theme-sweep-direction]::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+html[data-theme-sweep-direction]::view-transition-new(root) {
   z-index: 2;
 }
 
-[data-theme-sweep-direction="light"]::view-transition-new(root) {
+html[data-theme-sweep-direction="light"]::view-transition-new(root) {
   animation: theme-sweep-up 500ms ease-in-out forwards;
 }
 
-[data-theme-sweep-direction="dark"]::view-transition-new(root) {
+html[data-theme-sweep-direction="dark"]::view-transition-new(root) {
   animation: theme-sweep-down 500ms ease-in-out forwards;
+}
+
+/* The top nav's two groups have view-transition-names (so they glide when the
+   page grid changes between pages). During a theme sweep a named element would
+   be pulled out of the root snapshot and cross-fade instead of sweeping with
+   the rest of the page, so drop the names while the sweep runs. */
+html[data-theme-sweep-direction] .vt-top-nav-links,
+html[data-theme-sweep-direction] .vt-top-nav-actions,
+html[data-theme-sweep-direction] .vt-project-bar {
+  view-transition-name: none;
+}
+.vt-top-nav-links {
+  view-transition-name: top-nav-links;
+}
+.vt-top-nav-actions {
+  view-transition-name: top-nav-actions;
+}
+
+/* The Projects page's icon bar is persisted across navigations and slides to
+   show the new selection with a CSS transition. Left in the page snapshot, the
+   router's cross-fade shows the OLD snapshot of the bar (at its old position)
+   fading out over the LIVE bar sliding into place: a "double vision" of the
+   icons that then pops. Giving the bar its own layer lets us show only the live
+   one.
+
+   BaseLayout sets data-swap-in-place on <html> for Projects-to-Projects
+   navigations, which is exactly when the bar exists in both the old and new
+   page. Then the old copy is hidden and the new one isn't faded in. When the
+   bar is only on one side (arriving at or leaving the Projects page) it keeps
+   the default fade. */
+.vt-project-bar {
+  view-transition-name: project-bar;
+}
+html[data-swap-in-place]::view-transition-old(project-bar) {
+  display: none;
+}
+html[data-swap-in-place]::view-transition-new(project-bar) {
+  animation: none;
+}
+html[data-swap-in-place]::view-transition-group(project-bar) {
+  animation: none;
 }
 
 @keyframes theme-sweep-up {
@@ -366,5 +419,140 @@ body[data-page="about"] {
   }
   to {
     opacity: 1;
+  }
+}
+
+/* ─── Tooltips ───────────────────────────────────────────────────────────────
+   A tiny CSS-only tooltip for icon-only controls (social links, theme toggle).
+   Add `data-tooltip="Label"` to an element and it shows a small chip below it
+   on hover and keyboard focus. No JavaScript, so it survives client-side
+   navigations and the persisted header.
+
+   - It appears after a short delay on hover (so it doesn't flash while the
+     mouse passes over) but immediately on keyboard focus.
+   - `data-tooltip-align="end"` right-aligns the chip to the element instead of
+     centering it, for controls that sit at the page edge.
+   - The chip uses inverted ink/background colors so it reads in both themes.
+   - aria-label stays on the element, so screen readers aren't affected. */
+[data-tooltip] {
+  position: relative;
+}
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 60;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 4px;
+  background-color: var(--portfolio-ink);
+  color: var(--portfolio-bg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+[data-tooltip][data-tooltip-align="end"]::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-tooltip]::after {
+    transition: opacity 0.15s ease-out;
+  }
+}
+@media (hover: hover) {
+  [data-tooltip]:hover::after {
+    opacity: 1;
+    transition-delay: 0.5s;
+  }
+}
+[data-tooltip]:focus-visible::after {
+  opacity: 1;
+}
+/* The theme toggle's label names what clicking will do, so it flips with the
+   theme. Written in CSS (not a data attribute) so it is correct before any
+   script runs. */
+.theme-toggle[data-tooltip]::after {
+  content: "Switch to light mode";
+}
+html:not(.dark) .theme-toggle[data-tooltip]::after {
+  content: "Switch to dark mode";
+}
+
+/* ─── Click-to-enlarge hover affordance ──────────────────────────────────────
+   Shared by every element that opens the Lightbox: LightboxImage (stills) and
+   LoopVideo (gallery loops). Moved here from LightboxImage.astro's scoped
+   <style> so both can use it. */
+.lightbox-hover-wrap {
+  display: block;
+  position: relative;
+}
+
+/* Same :focus/:focus-visible split as PillButton.astro — suppresses the
+   browser's default outline on mouse click, keeps a deliberate ring for
+   keyboard users. This element already has its own :focus-visible scrim +
+   expand-icon affordance below, so the ring is a secondary, complementary
+   cue rather than the only one. */
+.lightbox-hover-wrap:focus {
+  outline: none;
+}
+
+.lightbox-hover-wrap:focus-visible {
+  outline: 2px solid #fff9f2;
+  outline-offset: 2px;
+}
+
+/* Darkening scrim on hover/focus — same rgba(24,24,27,0.7) as the
+   Lightbox backdrop itself (see Lightbox.astro for why this stays a
+   hardcoded literal rather than the theme-conditional --portfolio-ink
+   token: it's a scrim over content, not page chrome, so it shouldn't
+   flip to a cream color in light mode). */
+.lightbox-hover-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.5rem; /* matches the img's own rounded-lg */
+  background-color: rgba(24, 24, 27, 0.7);
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
+
+.lightbox-hover-wrap:hover::after,
+.lightbox-hover-wrap:focus-visible::after {
+  opacity: 1;
+}
+
+.lightbox-hover-wrap .lightbox-expand-icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 2rem;
+  height: 2rem;
+  color: #fff9f2;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+  /* ::after (the scrim, below) is generated content, which paints after
+     all of a parent's real children by default — without this, the scrim
+     covers the icon even though the icon comes later in source order. */
+  z-index: 1;
+}
+
+.lightbox-hover-wrap:hover .lightbox-expand-icon,
+.lightbox-hover-wrap:focus-visible .lightbox-expand-icon {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-hover-wrap::after,
+  .lightbox-hover-wrap .lightbox-expand-icon {
+    transition-duration: 0.01ms;
   }
 }

@@ -1,13 +1,14 @@
 ---
 // Gallery.astro — every still and loop from the case study in one grid, each
 // with a short label + caption (e.g. "BEFORE  Small, limited popover").
-// Stills open in the shared Lightbox, same as in the deep dive.
+// Stills and loops both open in the shared Lightbox, same as in the deep dive.
 import LightboxImage from "@/components/case-study/LightboxImage.astro";
 import LoopVideo from "@/components/case-study/LoopVideo.astro";
 
 interface GalleryItem {
   kind: "image" | "video";
   src?: string;
+  fullSrc?: string;
   webm?: string;
   mp4?: string;
   alt: string;
@@ -31,12 +32,13 @@ const { items } = Astro.props;
         {item.kind === "image" && item.src ? (
           <LightboxImage
             src={item.src}
+            fullSrc={item.fullSrc}
             alt={item.alt}
             flat
             ratio={item.caption ? undefined : "1440 / 882"}
           />
         ) : item.webm && item.mp4 ? (
-          <LoopVideo webm={item.webm} mp4={item.mp4} flat />
+          <LoopVideo webm={item.webm} mp4={item.mp4} flat lightbox />
         ) : null}
         {/* Figma: the whole caption is muted. A tile with a caption gets a
           semibold label; a lone label (the Overview tile) is regular. */}

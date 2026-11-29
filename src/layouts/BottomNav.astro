@@ -4,6 +4,14 @@
 // `actions` list to BaseLayout; this component just renders them as
 // ActionButtons. The pages that shouldn't have it (start, about) pass none,
 // and BaseLayout skips rendering this component entirely.
+//
+// The bar lines up with the top nav: both use the same 1200px-ish container
+// and the same left inset (`--page-gutter`), so the first button's edge sits
+// directly under "Projects".
+//
+// `inline` is the Projects page variant: instead of being pinned to the
+// bottom of the viewport, the bar sits in the normal page flow, 80px below
+// the content above it.
 import ActionButton from "@/components/ActionButton.astro";
 
 export interface NavAction {
@@ -12,7 +20,13 @@ export interface NavAction {
   shortLabel?: string;
   // Keyboard key that triggers the action: "enter", "esc", or a single letter.
   shortcut: string;
-  href: string;
+  // Where the action goes. Omit it for an action that opens the lightbox
+  // (see `lightboxSrc`) instead of navigating.
+  href?: string;
+  // Opens this URL in the shared lightbox dialog as an embedded video (an
+  // iframe), instead of navigating. Used for the Projects page's "Watch
+  // walkthrough"; the page must render <Lightbox />.
+  lightboxSrc?: string;
   // Dimmed text after the label (e.g. the next project's name).
   detail?: string;
   // Start out focused (filled) when the page loads.
@@ -25,18 +39,28 @@ export interface NavAction {
 
 interface Props {
   actions: NavAction[];
+  // Render in the page flow (80px below the content) instead of fixed to the
+  // viewport bottom. Used on the Projects page.
+  inline?: boolean;
 }
 
-const { actions } = Astro.props;
+const { actions, inline = false } = Astro.props;
 ---
 
+<!-- 24px (pb-6) of space below the buttons in both variants. The inline
+     variant has no `bottom-nav` class, so the scroll-hide script, the gradient
+     and the slide transition below never apply to it. -->
 <nav
   aria-label="Page actions"
-  class="bottom-nav pointer-events-none fixed inset-x-0 bottom-0 z-40 pt-10 pb-5 sm:pb-[var(--bottom-offset,58px)]"
+  class:list={[
+    inline
+      ? "bottom-nav-inline mt-20 pb-6"
+      : "bottom-nav pointer-events-none fixed inset-x-0 bottom-0 z-40 pt-10 pb-6",
+  ]}
 >
   <div
     style="max-width: calc(var(--page-max) + 3rem);"
-    class="bottom-actions pointer-events-auto mx-auto flex w-full items-center gap-x-2 overflow-x-auto px-6 sm:gap-x-[var(--bottom-gap,1.5rem)] lg:pl-[calc(1.5rem+var(--bottom-gutter,var(--page-gutter)))]"
+    class="bottom-actions pointer-events-auto mx-auto flex w-full items-center gap-x-2 overflow-x-auto px-6 sm:gap-x-[var(--bottom-gap,1.5rem)] lg:pl-[calc(1.5rem+var(--page-gutter))]"
   >
     {
       actions.map((action) => (
@@ -48,6 +72,9 @@ const { actions } = Astro.props;
           href={action.href}
           autofocus={action.autofocus}
           data-sections={action.sections?.join(" ")}
+          data-lightbox-trigger={action.lightboxSrc ? "" : undefined}
+          data-lightbox-type={action.lightboxSrc ? "iframe" : undefined}
+          data-lightbox-src={action.lightboxSrc}
           hidden={
             action.sections ? !action.sections.includes("overview") : undefined
           }

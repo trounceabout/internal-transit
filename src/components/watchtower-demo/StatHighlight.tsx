@@ -80,6 +80,15 @@ export default function StatHighlight({
                 {unit}
               </span>
             )}
+            {/* A unit with no change row under it (Bandwidth's "Total", or a
+                hovered point with nothing to compare to) still reserves the
+                change row's 16px of height. The column is vertically centred
+                against the value, so without it the unit would drop to
+                mid-height instead of sitting at the top like its neighbours'.
+                Height only: zero width, so it doesn't widen the column. */}
+            {unit && !hasChange && (
+              <span aria-hidden="true" className="block h-4 w-0" />
+            )}
             {hasChange && (
               <div
                 className="flex items-center gap-[var(--wt-demo-space-50)]"

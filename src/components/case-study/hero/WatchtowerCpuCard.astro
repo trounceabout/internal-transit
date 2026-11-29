@@ -59,8 +59,6 @@ const stats = [
         stats.map((s, i) => (
           <>
             {i > 0 && <span class="cpu-dot">&bull;</span>}
-            {/* Figma's row wraps after "I/O wait 9% •", leaving "Idle" on its own line. */}
-            {i === 3 && <span class="cpu-break" />}
             <span class="cpu-stat">
               <span class="cpu-label">{s.label}</span>
               <span class="cpu-value">{s.value}</span>
@@ -144,19 +142,15 @@ const stats = [
   }
   .cpu-stats {
     display: flex;
-    flex-wrap: wrap;
+    /* One line: the four stats never wrap (Figma's frame broke "Idle" onto a
+       second line, which read as a bug). */
+    flex-wrap: nowrap;
     align-items: center;
     gap: 15.306px;
     font-size: 21.046px;
     line-height: 21.046px;
     letter-spacing: 0.2105px;
     white-space: nowrap;
-  }
-  /* A zero-height, full-width item: forces the next item onto a new line. */
-  .cpu-break {
-    flex-basis: 100%;
-    height: 0;
-    margin: -15.306px 0 0;
   }
   .cpu-stat {
     display: flex;

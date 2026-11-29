@@ -8,8 +8,7 @@
 // replaces) is a plain <button> + <script> with getElementById/classList.
 // A lightbox's focus-trap/Escape/click-outside needs are small and stable
 // enough not to justify introducing React hydration just for this.
-import { Close } from "pixelarticons/react/Close";
-import PillButton from "@/components/case-study/PillButton.astro";
+import ActionButton from "@/components/ActionButton.astro";
 ---
 
 <div
@@ -21,15 +20,13 @@ import PillButton from "@/components/case-study/PillButton.astro";
   aria-hidden="true"
 >
   <div id="lightbox-content" class="lightbox-content relative">
-    <PillButton
-      id="lightbox-close"
-      icon={Close}
-      label="Close"
-      size="sm"
-      iconColor="oklch(58.6% 0.253 17.585)"
-      background="color-mix(in oklch, oklch(58.6% 0.253 17.585) 15%, transparent)"
-      class="absolute right-0 bottom-full mb-4"
-    />
+    <!-- The site's standard action button, with Esc as its key (like "Back"
+         on the other pages). It follows the page theme, like the scrim behind
+         it. Esc itself is handled by this file's keydown listener below, and
+         shortcuts.ts ignores shortcut buttons inside a closed dialog. -->
+    <div class="absolute right-0 bottom-full mb-4">
+      <ActionButton id="lightbox-close" label="Close" shortcut="esc" />
+    </div>
     <div id="lightbox-media" class="overflow-hidden rounded-lg"></div>
   </div>
 </div>
@@ -47,24 +44,35 @@ import PillButton from "@/components/case-study/PillButton.astro";
      the page even when "closed". pointer-events:none on the closed state
      is what actually keeps it out of the way; opacity/display are purely
      visual. */
+  /* visibility: hidden while closed takes the (invisible) Close button out of
+     the Tab order, so keyboard users can't land on something they can't see.
+     It flips after the 500ms fade-out finishes (the 0s/500ms transition), and
+     immediately when opening.
+
+     The blur is a constant 8px and only the opacity fades. Transitioning
+     backdrop-filter itself re-blurs the whole page behind the dialog on every
+     frame, which is one of the most expensive things a browser can animate; the
+     blur fading in and out with the backdrop's opacity looks the same. */
   .lightbox-backdrop {
     background-color: var(--lightbox-backdrop);
     display: flex;
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    backdrop-filter: blur(0);
-    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     transition:
       opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
-      backdrop-filter 500ms cubic-bezier(0.22, 1, 0.36, 1),
-      -webkit-backdrop-filter 500ms cubic-bezier(0.22, 1, 0.36, 1);
+      visibility 0s linear 500ms;
   }
 
   .lightbox-backdrop.is-open {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
-    backdrop-filter: blur(calc(16px / 2));
-    -webkit-backdrop-filter: blur(calc(16px / 2));
+    transition:
+      opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s;
   }
 
   .lightbox-content {
@@ -149,20 +157,76 @@ import PillButton from "@/components/case-study/PillButton.astro";
   // against the rounded corner (same bug, same fix, as LightboxImage.astro).
   // So #lightbox-media itself is sized and shadowed here; the leaf element
   // just fills it edge to edge.
-  function buildImageMedia(trigger: HTMLElement) {
+  // Resolves with the loaded image, or null if it fails to load.
+  function loadImage(url: string): Promise<HTMLImageElement | null> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  // If the trigger names a larger version of the picture
+  // (data-lightbox-full, from LightboxImage's `fullSrc`), load that one and
+  // size the enlarged view from *its* natural size, so what opens is the
+  // sharp, larger image rather than the inline one stretched. Otherwise (or if
+  // the large file fails to load) the inline image is enlarged as before.
+  async function buildImageMedia(trigger: HTMLElement) {
     const sourceImg = trigger.querySelector("img");
     if (!sourceImg) return null;
 
-    const { width, height } = computeEnlargedSize(
-      sourceImg.naturalWidth || sourceImg.width,
-      sourceImg.naturalHeight || sourceImg.height,
-    );
+    let url = sourceImg.currentSrc || sourceImg.src;
+    let naturalWidth = sourceImg.naturalWidth || sourceImg.width;
+    let naturalHeight = sourceImg.naturalHeight || sourceImg.height;
+
+    const fullUrl = trigger.getAttribute("data-lightbox-full");
+    if (fullUrl) {
+      const full = await loadImage(fullUrl);
+      if (full) {
+        url = fullUrl;
+        naturalWidth = full.naturalWidth;
+        naturalHeight = full.naturalHeight;
+      }
+    }
+
+    const { width, height } = computeEnlargedSize(naturalWidth, naturalHeight);
 
     const img = document.createElement("img");
-    img.src = sourceImg.src;
+    img.src = url;
     img.alt = sourceImg.alt;
     img.className = "block size-full object-cover";
     return { el: img, width, height };
+  }
+
+  // A looping video (LoopVideo's `lightbox` mode). The loops are 1000x550.
+  function buildVideoMedia(trigger: HTMLElement) {
+    const webm = trigger.getAttribute("data-lightbox-webm");
+    const mp4 = trigger.getAttribute("data-lightbox-mp4");
+    if (!webm && !mp4) return null;
+
+    const { width, height } = computeEnlargedSize(1000, 550);
+
+    const video = document.createElement("video");
+    // Set as properties (not just attributes) so autoplay is allowed.
+    video.muted = true;
+    video.loop = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.className = "block size-full object-cover";
+    // MP4 first, WebM as the fallback (see LoopVideo.astro for why).
+    for (const [src, type] of [
+      [mp4, "video/mp4"],
+      [webm, "video/webm"],
+    ] as const) {
+      if (!src) continue;
+      const source = document.createElement("source");
+      source.src = src;
+      source.type = type;
+      video.append(source);
+    }
+    video.play().catch(() => {});
+    return { el: video, width, height };
   }
 
   function buildIframeMedia(trigger: HTMLElement) {
@@ -183,17 +247,35 @@ import PillButton from "@/components/case-study/PillButton.astro";
     return { el: iframe, width, height };
   }
 
-  function openLightbox(trigger: HTMLElement) {
+  // True while a trigger is being turned into media (a full-size image may
+  // still be downloading), so a second click can't open it twice.
+  let opening = false;
+
+  async function openLightbox(trigger: HTMLElement) {
     // Copied to consts so TypeScript keeps the null check below valid inside
     // the callbacks (it can't track reassignable `let`s across closures).
     const dialog = backdrop;
     const mediaBox = media;
-    if (!dialog || !mediaBox) return;
+    if (!dialog || !mediaBox || opening) return;
 
+    opening = true;
     const type = trigger.getAttribute("data-lightbox-type");
-    const built =
-      type === "iframe" ? buildIframeMedia(trigger) : buildImageMedia(trigger);
+    let built;
+    try {
+      built =
+        type === "iframe"
+          ? buildIframeMedia(trigger)
+          : type === "video"
+            ? buildVideoMedia(trigger)
+            : await buildImageMedia(trigger);
+    } finally {
+      opening = false;
+    }
     if (!built) return;
+    // A full-size image can take a while to load. If the page was replaced in
+    // the meantime (a client-side navigation), this dialog is gone: don't
+    // carry on and lock scrolling on the page that replaced it.
+    if (!dialog.isConnected) return;
 
     mediaBox.replaceChildren(built.el);
     mediaBox.style.width = `${built.width}px`;
@@ -206,10 +288,14 @@ import PillButton from "@/components/case-study/PillButton.astro";
     // transition actually runs instead of snapping straight to the open
     // state (toggling aria-hidden and adding the transition class in the
     // same tick would otherwise skip the transition on the first paint).
-    requestAnimationFrame(() => dialog.classList.add("is-open"));
+    requestAnimationFrame(() => {
+      dialog.classList.add("is-open");
+      // Focus after the dialog is visible: a visibility: hidden element
+      // can't take focus.
+      closeButton?.focus();
+    });
 
     document.body.style.overflow = "hidden";
-    closeButton?.focus();
   }
 
   function closeLightbox() {
@@ -218,7 +304,11 @@ import PillButton from "@/components/case-study/PillButton.astro";
     if (!dialog || !mediaBox) return;
 
     dialog.classList.remove("is-open");
+    let finished = false;
     const finish = () => {
+      // Runs once, and not at all if the dialog was opened again meanwhile.
+      if (finished || dialog.classList.contains("is-open")) return;
+      finished = true;
       dialog.setAttribute("aria-hidden", "true");
       mediaBox.replaceChildren();
       document.body.style.overflow = "";
@@ -228,9 +318,22 @@ import PillButton from "@/components/case-study/PillButton.astro";
 
     if (prefersReducedMotion()) {
       finish();
-    } else {
-      dialog.addEventListener("transitionend", finish, { once: true });
+      return;
     }
+    // Normally the cleanup runs when the backdrop's fade-out ends...
+    // (transitionend also fires for the child elements and for each property,
+    // so wait for the backdrop's own opacity.)
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target !== dialog || e.propertyName !== "opacity") return;
+      dialog.removeEventListener("transitionend", onEnd);
+      finish();
+    };
+    dialog.addEventListener("transitionend", onEnd);
+    // ...but it must not depend on that event arriving. If it never did, the
+    // dialog would look closed while still flagged open (aria-hidden="false"),
+    // which locks page scrolling and makes shortcuts.ts ignore every key, Esc
+    // included. The fade is 500ms, so this runs just after it.
+    setTimeout(finish, 650);
   }
 
   document.addEventListener("click", (e) => {
@@ -264,25 +367,43 @@ import PillButton from "@/components/case-study/PillButton.astro";
   });
 
   // Per-page wiring: the close button and backdrop are brand-new elements
-  // after each navigation, so attaching listeners here can't stack up.
+  // after each navigation. The data-bound flag keeps a second bind() on the
+  // same elements from attaching their listeners twice.
   function bind() {
     backdrop = document.getElementById("lightbox");
     content = document.getElementById("lightbox-content");
     media = document.getElementById("lightbox-media");
     closeButton = document.getElementById("lightbox-close");
+    if (!backdrop || backdrop.dataset.bound) return;
+    backdrop.dataset.bound = "true";
 
     closeButton?.addEventListener("click", closeLightbox);
-    backdrop?.addEventListener("click", (e) => {
+    backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) closeLightbox();
     });
   }
   document.addEventListener("astro:page-load", bind);
+  // This module can finish loading after "astro:page-load" has already fired
+  // (e.g. the first client-side navigation onto a page with a lightbox from one
+  // without), in which case that event would never reach bind(). Bind straight
+  // away if the page is already there.
+  if (document.readyState !== "loading") bind();
 
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    if (!backdrop?.classList.contains("is-open")) return;
-    closeLightbox();
-  });
+  // Capture phase, so Esc closes the dialog before anything else can swallow it.
+  // preventDefault() marks the key as handled: shortcuts.ts ignores a keydown
+  // that is already defaultPrevented. Without it, a close that finishes at once
+  // (reduced motion) leaves the dialog marked closed by the time shortcuts.ts
+  // runs, and the same Esc press would also trigger the page's "Back" action.
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Escape") return;
+      if (!backdrop?.classList.contains("is-open")) return;
+      e.preventDefault();
+      closeLightbox();
+    },
+    true,
+  );
 
   // Minimal focus trap: if focus ever lands outside the lightbox while
   // it's open, pull it back to the close button.
