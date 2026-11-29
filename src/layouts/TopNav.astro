@@ -50,6 +50,7 @@ const navItems = [
         navItems.map(({ id, label, href, Icon }) => (
           <a
             href={href}
+            tabindex="0"
             data-nav={id}
             aria-current={section === id ? "page" : undefined}
             class="top-nav-item text-portfolio-muted flex items-center gap-3 font-mono text-sm"

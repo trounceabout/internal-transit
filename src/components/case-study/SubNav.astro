@@ -33,11 +33,21 @@ const deepDiveItems = [
   data-subnav
   class="subnav font-mono text-base"
 >
-  <a href="#overview" data-section-link="overview" class="subnav-link">
+  <a
+    href="#overview"
+    tabindex="0"
+    data-section-link="overview"
+    class="subnav-link"
+  >
     Overview
   </a>
 
-  <a href="#deep-dive" data-section-link="deep-dive" class="subnav-link">
+  <a
+    href="#deep-dive"
+    tabindex="0"
+    data-section-link="deep-dive"
+    class="subnav-link"
+  >
     Deep dive
   </a>
   <!-- Sub-items. The grid-rows 0fr -> 1fr trick animates height without
@@ -49,6 +59,7 @@ const deepDiveItems = [
           <li>
             <a
               href={`#${item.id}`}
+              tabindex="0"
               data-sub-link={item.id}
               class="subnav-link subnav-sublink"
             >
@@ -64,6 +75,7 @@ const deepDiveItems = [
     hasWalkthrough && (
       <a
         href="#walkthrough"
+        tabindex="0"
         data-section-link="walkthrough"
         class="subnav-link"
       >
@@ -73,7 +85,12 @@ const deepDiveItems = [
   }
   {
     hasGallery && (
-      <a href="#gallery" data-section-link="gallery" class="subnav-link">
+      <a
+        href="#gallery"
+        tabindex="0"
+        data-section-link="gallery"
+        class="subnav-link"
+      >
         Gallery
       </a>
     )

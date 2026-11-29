@@ -60,6 +60,7 @@ const keyName = shortcut?.toLowerCase();
 <Tag
   id={id}
   href={href}
+  tabindex={href ? 0 : undefined}
   type={href ? undefined : "button"}
   data-shortcut={keyName}
   data-autofocus={autofocus ? "" : undefined}
