@@ -558,7 +558,12 @@ const actions: NavAction[] = [
   }
   @media (min-width: 64rem) {
     .case-section--overview {
-      width: 1200px;
+      /* Reach back over the side-nav gutter (260px column + 40px gap = 300px) and
+         span the whole container: this section's own column plus that 300px.
+         That is the full 1200px when the window is wide, and shrinks with the
+         window below that. (A fixed 1200px made the slide wider than the window
+         between 1024 and ~1250px, clipping the headline off the right edge.) */
+      width: calc(100% + 300px);
       margin-left: -300px;
       padding-top: 160px;
     }
