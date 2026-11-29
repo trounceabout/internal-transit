@@ -84,6 +84,7 @@ const after =
         return (
           <a
             href={`/home/${project.id}`}
+            tabindex="0"
             data-project-tile
             data-slug={project.id}
             data-first={index === 0 ? "" : undefined}
@@ -226,7 +227,7 @@ const after =
   }
   @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
     .project-tile {
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
     }
   }
 
@@ -313,28 +314,35 @@ const after =
     opacity: 0;
   }
 
-  a.project-tile:not([aria-current="page"]):hover .tile {
-    transform: translateY(-2px);
+  /* The wrapper is a block with the tile's footprint so it can carry a shadow. */
+  .tile-wrap {
+    display: block;
+    border-radius: 4px;
   }
-  /* A slight shadow on hover, from the themed --cartridge-shadow token (a
-     drop-shadow filter, so it follows the tile's stepped pixel corners; the
-     token is deeper in dark mode so it still shows). It sits on the wrapper
-     rather than the tile because clip-path would cut off a shadow on the tile
-     itself, and it fades in via the wrapper's filter transition. */
+  /* Hover: lift 2px and show a shadow from the themed --tile-hover-shadow token
+     (stronger in dark mode, where a black shadow is hard to see). It's a
+     box-shadow on the wrapper, not a drop-shadow filter on the tile: a
+     box-shadow is only painted outside the box, so it can't show through the
+     tile's translucent fill and darken the icon, and it animates quickly. The
+     wrapper (not the clipped tile) carries it because clip-path would cut off a
+     shadow on the tile itself. */
   a.project-tile:not([aria-current="page"]):hover .tile-wrap,
   a.project-tile:not([aria-current="page"]):focus-visible .tile-wrap {
-    filter: var(--cartridge-shadow);
+    transform: translateY(-2px);
+    box-shadow: var(--tile-hover-shadow);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .tile {
       transition:
         background-color 0.25s ease-out,
-        color 0.25s ease-out,
-        transform 0.2s ease-out;
+        color 0.25s ease-out;
     }
     .tile-wrap {
-      transition: filter 0.25s ease-out;
+      transition:
+        box-shadow 0.15s ease-out,
+        transform 0.15s ease-out,
+        filter 0.25s ease-out;
     }
     .tile-label {
       transition: opacity 0.25s ease-out;
