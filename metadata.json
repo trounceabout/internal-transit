@@ -1,0 +1,32 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M8MNE9CA5Z4FVP8P2ADYD411",
+  "strategy": "manual-commit",
+  "branch": "feat/crt-and-sounds",
+  "checkpoints_count": 4,
+  "files_touched": [
+    "bun.lock",
+    "package.json",
+    "public/sounds/NOTICE.txt",
+    "public/sounds/halo-soft.mp3",
+    "src/layouts/BaseLayout.astro",
+    "src/lib/soundPlayer.ts",
+    "src/lib/sounds.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 2,
+    "cache_creation_tokens": 1890,
+    "cache_read_tokens": 896163,
+    "output_tokens": 776,
+    "api_call_count": 1
+  }
+}

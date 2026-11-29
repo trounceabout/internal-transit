@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M8MNE9CA5Z4FVP8P2ADYD411",
+  "session_id": "c1fe89f6-bb3d-4899-aad4-51085ef6dc0b",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-29T22:05:10.777299Z",
+  "branch": "feat/crt-and-sounds",
+  "checkpoints_count": 4,
+  "files_touched": [
+    "bun.lock",
+    "package.json",
+    "public/sounds/NOTICE.txt",
+    "public/sounds/halo-soft.mp3",
+    "src/layouts/BaseLayout.astro",
+    "src/lib/soundPlayer.ts",
+    "src/lib/sounds.ts"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-sonnet-5-5",
+  "turn_id": "947af5f711f8",
+  "checkpoint_transcript_start": 6118,
+  "transcript_lines_at_start": 6118,
+  "compact_transcript_start": 639,
+  "token_usage": {
+    "input_tokens": 2,
+    "cache_creation_tokens": 1890,
+    "cache_read_tokens": 896163,
+    "output_tokens": 776,
+    "api_call_count": 1
+  },
+  "session_metrics": {
+    "turn_count": 41
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-11-29T22:05:09.487413Z",
+    "agent_lines": 140,
+    "agent_removed": 0,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 140,
+    "total_lines_changed": 140,
+    "agent_percentage": 100,
+    "metric_version": 2
+  }
+}
