@@ -47,24 +47,36 @@ import PillButton from "@/components/case-study/PillButton.astro";
      the page even when "closed". pointer-events:none on the closed state
      is what actually keeps it out of the way; opacity/display are purely
      visual. */
+  /* visibility: hidden while closed takes the (invisible) Close button out of
+     the Tab order, so keyboard users can't land on something they can't see.
+     It flips after the 500ms fade-out finishes (the 0s/500ms transition), and
+     immediately when opening. */
   .lightbox-backdrop {
     background-color: var(--lightbox-backdrop);
     display: flex;
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
     backdrop-filter: blur(0);
     -webkit-backdrop-filter: blur(0);
     transition:
       opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
       backdrop-filter 500ms cubic-bezier(0.22, 1, 0.36, 1),
-      -webkit-backdrop-filter 500ms cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-backdrop-filter 500ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 500ms;
   }
 
   .lightbox-backdrop.is-open {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
     backdrop-filter: blur(calc(16px / 2));
     -webkit-backdrop-filter: blur(calc(16px / 2));
+    transition:
+      opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
+      backdrop-filter 500ms cubic-bezier(0.22, 1, 0.36, 1),
+      -webkit-backdrop-filter 500ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s;
   }
 
   .lightbox-content {
@@ -206,10 +218,14 @@ import PillButton from "@/components/case-study/PillButton.astro";
     // transition actually runs instead of snapping straight to the open
     // state (toggling aria-hidden and adding the transition class in the
     // same tick would otherwise skip the transition on the first paint).
-    requestAnimationFrame(() => dialog.classList.add("is-open"));
+    requestAnimationFrame(() => {
+      dialog.classList.add("is-open");
+      // Focus after the dialog is visible: a visibility: hidden element
+      // can't take focus.
+      closeButton?.focus();
+    });
 
     document.body.style.overflow = "hidden";
-    closeButton?.focus();
   }
 
   function closeLightbox() {
@@ -229,7 +245,14 @@ import PillButton from "@/components/case-study/PillButton.astro";
     if (prefersReducedMotion()) {
       finish();
     } else {
-      dialog.addEventListener("transitionend", finish, { once: true });
+      // transitionend also fires for the child elements and for each
+      // property, so wait for the backdrop's own opacity fade.
+      const onEnd = (e: TransitionEvent) => {
+        if (e.target !== dialog || e.propertyName !== "opacity") return;
+        dialog.removeEventListener("transitionend", onEnd);
+        finish();
+      };
+      dialog.addEventListener("transitionend", onEnd);
     }
   }
 

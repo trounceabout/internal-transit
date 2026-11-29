@@ -7,8 +7,11 @@
 // working across client-side navigations with no re-binding.
 //
 // The same file also moves focus between the page's action buttons (arrow keys,
-// mouse hover, and focusing the page's first button on load). The focused
+// mouse movement, and focusing the page's first button on load). The focused
 // button is the filled one — see ActionButton.astro.
+//
+// Tab and Shift+Tab are left to the browser: this file never moves focus in
+// response to them, and it avoids grabbing focus back right after one.
 
 // Maps KeyboardEvent.key (lowercased) to the data-shortcut value.
 const KEY_ALIASES: Record<string, string> = {
@@ -64,19 +67,33 @@ function visibleActionButtons(): HTMLElement[] {
   );
 }
 
-// Focus the page's `autofocus` button so it starts out filled. Skipped if
-// something else already has focus, or the button is scrolled out of view (a
-// reload partway down a case study), where a hidden focus would just swallow
-// the arrow keys.
-function focusDefaultAction() {
+function isInView(el: HTMLElement): boolean {
+  const rect = el.getBoundingClientRect();
+  return rect.bottom > 0 && rect.top < window.innerHeight;
+}
+
+// True when nothing in particular has keyboard focus (focus is on the page
+// itself), as opposed to sitting on a link, button or field.
+function nothingFocused(): boolean {
   const active = document.activeElement;
-  if (active && active !== document.body) return;
+  return (
+    !active || active === document.body || active === document.documentElement
+  );
+}
+
+// Focus the page's `autofocus` button so it starts out filled. Skipped if
+// something else already has focus. On a case study it's also skipped when the
+// button is scrolled out of view (a reload partway down the page), where a
+// hidden focus would just swallow the arrow keys. The Projects page doesn't
+// need that check: it always loads at the top, and its action bar can sit below
+// the fold on a short window.
+function focusDefaultAction() {
+  if (!nothingFocused()) return;
   const target = visibleActionButtons().find((el) =>
     el.hasAttribute("data-autofocus"),
   );
   if (!target) return;
-  const rect = target.getBoundingClientRect();
-  if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
+  if (document.body.dataset.page === "case-study" && !isInView(target)) return;
   target.focus({ preventScroll: true });
 }
 
@@ -117,10 +134,49 @@ export function initShortcuts() {
     target.click();
   });
 
-  // Arrow keys move the focus (and so the filled look) between action buttons,
-  // but only once a button already has focus, so they scroll the page as usual
-  // otherwise. On a case study they're also left alone past the Overview, where
-  // the page is for reading and a focused button is just a leftover.
+  // The action button that most recently had focus, so an arrow key can bring
+  // it back after focus has been lost (see below). Cleared on every page load,
+  // because navigating replaces the buttons.
+  let lastAction: HTMLElement | null = null;
+  document.addEventListener("focusin", (event) => {
+    const button = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      ".action-button",
+    );
+    if (button) lastAction = button;
+  });
+
+  // When Tab was last pressed. Right after one, an action button losing focus
+  // without a new target means the visitor is tabbing out of the page (to the
+  // browser's own UI), so we must not pull focus back to it.
+  let lastTabAt = -Infinity;
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Tab") lastTabAt = performance.now();
+    },
+    true,
+  );
+
+  // Which button an arrow key should bring back: the last one that had focus,
+  // else the page's `autofocus` button, else the first one.
+  function buttonToRestore(): HTMLElement | null {
+    const buttons = visibleActionButtons();
+    if (lastAction && buttons.includes(lastAction)) return lastAction;
+    return (
+      buttons.find((el) => el.hasAttribute("data-autofocus")) ??
+      buttons[0] ??
+      null
+    );
+  }
+
+  // Arrow keys move the focus (and so the filled look) between action buttons.
+  // If nothing has focus (the visitor clicked blank space, or tabbed away), any
+  // arrow key first brings back the action that was focused before, so the keys
+  // keep working without having to hover a button. If focus is on some other
+  // control (a link, the theme toggle) or the restored button is out of view,
+  // the key keeps its normal job of scrolling the page. On a case study they're
+  // also left alone past the Overview, where the page is for reading and a
+  // focused button is just a leftover.
   document.addEventListener("keydown", (event) => {
     const step = ARROW_STEP[event.key];
     if (!step) return;
@@ -133,7 +189,15 @@ export function initShortcuts() {
     const current = (
       document.activeElement as HTMLElement | null
     )?.closest<HTMLElement>(".action-button");
-    if (!current) return;
+    if (!current) {
+      if (!nothingFocused()) return;
+      const target = buttonToRestore();
+      if (!target || !isInView(target)) return;
+      // Just restore the focus; the next press moves along the list.
+      event.preventDefault();
+      target.focus({ preventScroll: true });
+      return;
+    }
     const buttons = visibleActionButtons();
     const index = buttons.indexOf(current);
     if (index < 0) return;
@@ -144,10 +208,15 @@ export function initShortcuts() {
     buttons[Math.min(Math.max(index + step, 0), buttons.length - 1)].focus();
   });
 
-  // Hovering a button focuses it, so the filled look follows the mouse and only
-  // one button is ever filled. (Mouse only: touch has no hover.)
-  document.addEventListener("pointerover", (event) => {
+  // Moving the mouse over a button focuses it, so the filled look follows the
+  // mouse and only one button is ever filled. (Mouse only: touch has no hover.)
+  // This listens for actual movement rather than "pointer entered": Tab and
+  // scrolling shift buttons under a mouse that is sitting still, and the
+  // browser reports that as an enter, which used to steal focus from wherever
+  // the visitor had just tabbed to.
+  document.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse") return;
+    if (!event.movementX && !event.movementY) return;
     const button = (event.target as HTMLElement | null)?.closest<HTMLElement>(
       ".action-button",
     );
@@ -165,6 +234,7 @@ export function initShortcuts() {
       ".action-button",
     );
     if (!button || event.relatedTarget || !actionFocusIsLive()) return;
+    if (performance.now() - lastTabAt < 300) return;
     setTimeout(() => {
       if (!document.hasFocus() || !button.isConnected) return;
       if (document.activeElement && document.activeElement !== document.body) {
@@ -175,5 +245,8 @@ export function initShortcuts() {
   });
 
   // Runs on first load and after every client-side navigation.
-  document.addEventListener("astro:page-load", focusDefaultAction);
+  document.addEventListener("astro:page-load", () => {
+    lastAction = null;
+    focusDefaultAction();
+  });
 }
