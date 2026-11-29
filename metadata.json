@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M8MJFRGFXE3FS1MV60VE5Y1B",
+  "strategy": "manual-commit",
+  "branch": "fix/polish-pass-1",
+  "checkpoints_count": 6,
+  "files_touched": [
+    "src/components/Lightbox.astro",
+    "src/layouts/TopNav.astro",
+    "src/lib/shortcuts.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 86,
+    "cache_creation_tokens": 69010,
+    "cache_read_tokens": 28714334,
+    "output_tokens": 34776,
+    "api_call_count": 37,
+    "subagent_tokens": {
+      "input_tokens": 56,
+      "cache_creation_tokens": 177837,
+      "cache_read_tokens": 3740619,
+      "output_tokens": 33498,
+      "api_call_count": 28
+    }
+  }
+}

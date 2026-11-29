@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Uh2fpcqxKJxPcNDvn1ZHvP",
+  "agent_id": "a2cd5c963cf134fd0",
+  "subagent_type": "pr-review-toolkit:code-reviewer",
+  "task_description": "Code review of polish-pass PR",
+  "token_usage": {
+    "input_tokens": 56,
+    "cache_creation_tokens": 177837,
+    "cache_read_tokens": 3740619,
+    "output_tokens": 33498,
+    "api_call_count": 28
+  },
+  "started_at": "2026-11-29T15:43:17.643581-05:00",
+  "completed_at": "2026-11-29T15:49:34.781476-05:00"
+}
