@@ -272,7 +272,10 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     height: 15px;
     margin: 0;
     background: transparent;
-    cursor: pointer;
+    cursor: grab;
+  }
+  .settings-slider input:active {
+    cursor: grabbing;
   }
   .settings-slider input::-webkit-slider-runnable-track {
     height: 15px;
@@ -309,6 +312,18 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
       var(--portfolio-bg) 5px 6px
     );
   }
+  .settings-slider input::-webkit-slider-thumb {
+    cursor: grab;
+  }
+  .settings-slider input:active::-webkit-slider-thumb {
+    cursor: grabbing;
+  }
+  .settings-slider input::-moz-range-thumb {
+    cursor: grab;
+  }
+  .settings-slider input:active::-moz-range-thumb {
+    cursor: grabbing;
+  }
   .settings-slider input:focus {
     outline: none;
   }
@@ -322,16 +337,14 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
   }
 
   /* ─── Switch ─────────────────────────────────────────────────────────── */
-  /* 40x28 with 4px padding around a 12x20 knob (Figma). */
   .settings-switch {
     position: relative;
     flex-shrink: 0;
     width: 40px;
-    height: 28px;
-    padding: 4px;
+    height: 24px;
     border: 0;
-    border-radius: 4px;
-    background-color: var(--settings-line);
+    border-radius: 6px;
+    background-color: var(--portfolio-keycap);
     cursor: pointer;
     transition: background-color 0.15s ease-out;
   }
@@ -339,50 +352,51 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     background-color: var(--portfolio-accent);
   }
   .settings-switch-knob {
-    display: block;
-    width: 12px;
-    height: 20px;
-    border-radius: 2px;
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
     background-color: #fff9f2;
-    box-shadow:
-      0px 1px 2px 0px rgba(0, 0, 0, 0.35),
-      0px 1px 2px 0px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
     transition: transform 0.15s ease-out;
   }
   .settings-switch[aria-checked="true"] .settings-switch-knob {
-    transform: translateX(24px);
+    transform: translateX(16px);
   }
 
   /* ─── Theme: segmented control ───────────────────────────────────────── */
-  /* A 26px rail with no padding: three equal options 6px apart; the selected one
-     is a cream block with a small shadow. */
   .settings-segments {
     display: flex;
-    gap: 6px;
-    border-radius: 4px;
-    background-color: var(--settings-line);
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background-color: var(--portfolio-keycap);
   }
   .settings-segment {
     display: flex;
-    flex: 1 0 0;
-    min-width: 1px;
+    flex: 1;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 4px;
+    height: 28px;
     border: 0;
-    border-radius: 4px;
+    border-radius: 6px;
     background: transparent;
-    color: var(--portfolio-ink);
+    color: var(--portfolio-muted);
     font: inherit;
     cursor: pointer;
+    transition:
+      background-color 0.15s ease-out,
+      color 0.15s ease-out;
   }
   .settings-segment[aria-checked="true"] {
     background-color: var(--portfolio-ink);
     color: var(--portfolio-bg);
-    box-shadow:
-      0px 1px 1px 0px rgba(0, 0, 0, 0.35),
-      0px 1px 1px 0px rgba(0, 0, 0, 0.2);
+  }
+  .settings-segment:not([aria-checked="true"]):hover {
+    color: var(--portfolio-ink);
   }
   .settings-button:focus-visible,
   .settings-switch:focus-visible,
