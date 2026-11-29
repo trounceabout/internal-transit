@@ -1,0 +1,28 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M8MD4TKHDS7T2Q8JQ0TXKARW",
+  "strategy": "manual-commit",
+  "branch": "fix/polish-pass-1",
+  "checkpoints_count": 4,
+  "files_touched": [
+    "src/layouts/BaseLayout.astro",
+    "src/lib/animations.ts",
+    "src/lib/caseStudy.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0
+  }
+}
