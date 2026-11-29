@@ -24,5 +24,11 @@ export function toggleTheme() {
     applyToggle();
     return;
   }
-  document.startViewTransition(() => applyToggle());
+  const transition = document.startViewTransition(() => applyToggle());
+  // The sweep keyframes in global.css are keyed off this attribute, so clear it
+  // when the sweep is done: otherwise the next page navigation would inherit
+  // "no cross-fade" from the theme toggle.
+  transition.finished.finally(() => {
+    delete document.documentElement.dataset.themeSweepDirection;
+  });
 }

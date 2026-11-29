@@ -299,6 +299,14 @@ body[data-page="about"] {
   [data-animate] {
     opacity: 0;
   }
+  /* Moving between two Projects-page previews (/home/ping -> /home/watchtower)
+     swaps the preview in place. The router's cross-fade already blends old into
+     new, so the new text is shown straight away instead of starting at 0 and
+     fading up again (which read as the content blinking out and back in).
+     BaseLayout sets this attribute for those swaps only. */
+  html[data-swap-in-place] [data-animate] {
+    opacity: 1;
+  }
 }
 
 /* Theme-toggle sweep, driven by the View Transitions API (see the click
@@ -308,26 +316,43 @@ body[data-page="about"] {
    clip-path keyframe reveals the new-theme screenshot as an expanding line
    sweeping across, with the old screenshot sitting untouched underneath —
    so each side of the line is already showing its correct final theme. */
-::view-transition-old(root),
-::view-transition-new(root) {
+/* Only while the theme is being toggled (theme.ts sets and clears the data
+   attribute): page navigations keep the router's default cross-fade. */
+html[data-theme-sweep-direction]::view-transition-old(root),
+html[data-theme-sweep-direction]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+html[data-theme-sweep-direction]::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+html[data-theme-sweep-direction]::view-transition-new(root) {
   z-index: 2;
 }
 
-[data-theme-sweep-direction="light"]::view-transition-new(root) {
+html[data-theme-sweep-direction="light"]::view-transition-new(root) {
   animation: theme-sweep-up 500ms ease-in-out forwards;
 }
 
-[data-theme-sweep-direction="dark"]::view-transition-new(root) {
+html[data-theme-sweep-direction="dark"]::view-transition-new(root) {
   animation: theme-sweep-down 500ms ease-in-out forwards;
+}
+
+/* The top nav's two groups have view-transition-names (so they glide when the
+   page grid changes between pages). During a theme sweep a named element would
+   be pulled out of the root snapshot and cross-fade instead of sweeping with
+   the rest of the page, so drop the names while the sweep runs. */
+html[data-theme-sweep-direction] .vt-top-nav-links,
+html[data-theme-sweep-direction] .vt-top-nav-actions {
+  view-transition-name: none;
+}
+.vt-top-nav-links {
+  view-transition-name: top-nav-links;
+}
+.vt-top-nav-actions {
+  view-transition-name: top-nav-actions;
 }
 
 @keyframes theme-sweep-up {

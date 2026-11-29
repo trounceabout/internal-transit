@@ -3,11 +3,12 @@
 // project) and /home/<slug>. Works out the selected project and gives the
 // bottom nav its actions:
 //   Open project (Enter)      → the case study
-//   Watch walkthrough (W)     → the case study's walkthrough section
+//   Watch walkthrough (W)     → opens the walkthrough video in a dialog
 //   Back (Esc)                → the start page
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ProjectShowcase from "@/components/home/ProjectShowcase.astro";
+import Lightbox from "@/components/Lightbox.astro";
 import type { NavAction } from "@/layouts/BottomNav.astro";
 
 interface Props {
@@ -34,7 +35,10 @@ const actions: NavAction[] = [
           label: "Watch walkthrough",
           shortLabel: "Walkthrough",
           shortcut: "w",
-          href: `/projects/${current.id}#walkthrough`,
+          // Opens in a dialog on this page rather than navigating to the case
+          // study and scrolling. Loom's share URL can't be embedded; it
+          // requires the /embed/<id> path.
+          lightboxSrc: current.data.loomUrl.replace("/share/", "/embed/"),
         },
       ]
     : []),
@@ -49,4 +53,5 @@ const actions: NavAction[] = [
   actions={actions}
 >
   <ProjectShowcase slug={current.id} />
+  <Lightbox />
 </BaseLayout>

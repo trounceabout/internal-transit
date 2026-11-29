@@ -105,9 +105,27 @@ const fixedBottomNav = hasBottomNav && !inlineBottomNav;
       import { initShortcuts } from "@/lib/shortcuts";
 
       initShortcuts();
+
+      // Switching between Projects-page previews swaps the content in place, so
+      // the router's cross-fade does the transition and the text shouldn't also
+      // fade up from nothing (that read as the preview blinking). Mark those
+      // swaps on <html> before the new page paints; global.css shows the
+      // [data-animate] elements straight away while it is set.
+      let lastPath = location.pathname;
+      document.addEventListener("astro:after-swap", () => {
+        const path = location.pathname;
+        const inPlace =
+          lastPath.startsWith("/home") && path.startsWith("/home");
+        document.documentElement.toggleAttribute("data-swap-in-place", inPlace);
+        lastPath = path;
+      });
+
       // Runs on first load and again after every client-side navigation, so
       // each new page's [data-animate] elements fade in.
-      document.addEventListener("astro:page-load", () => runFadeUpStagger());
+      document.addEventListener("astro:page-load", () => {
+        if (document.documentElement.hasAttribute("data-swap-in-place")) return;
+        runFadeUpStagger();
+      });
     </script>
     <!-- Vercel Speed Insights — tracks real user performance data -->
     <SpeedInsights />

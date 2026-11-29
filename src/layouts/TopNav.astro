@@ -39,15 +39,12 @@ const navItems = [
   <div
     class="flex h-6 items-center justify-between gap-4 lg:pl-[var(--page-gutter)]"
   >
-    <!-- The two groups have view-transition-names so the browser slides them
+    <!-- The two groups have view-transition-names (the vt- classes, defined in
+         global.css, which also turns them off during the theme sweep) so the browser slides them
          from their old position to their new one when a client-side
          navigation changes the page grid (e.g. Projects → a case study).
          Without a name, a persisted element would just jump. -->
-    <nav
-      aria-label="Primary"
-      style="view-transition-name: top-nav-links;"
-      class="flex items-center gap-6"
-    >
+    <nav aria-label="Primary" class="vt-top-nav-links flex items-center gap-6">
       {
         navItems.map(({ id, label, href, Icon }) => (
           <a
@@ -65,10 +62,7 @@ const navItems = [
 
     <!-- Social links, the theme toggle, then the date/time at the far right,
          all 8px apart (gap-2). -->
-    <div
-      style="view-transition-name: top-nav-actions;"
-      class="flex items-center gap-2"
-    >
+    <div class="vt-top-nav-actions flex items-center gap-2">
       <SocialLinks class="gap-2" />
       <!-- The tooltip text comes from the .theme-toggle rules in global.css
            (it flips with the theme, so no JS is needed to keep it in sync). -->

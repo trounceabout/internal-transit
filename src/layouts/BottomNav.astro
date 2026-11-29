@@ -20,7 +20,13 @@ export interface NavAction {
   shortLabel?: string;
   // Keyboard key that triggers the action: "enter", "esc", or a single letter.
   shortcut: string;
-  href: string;
+  // Where the action goes. Omit it for an action that opens the lightbox
+  // (see `lightboxSrc`) instead of navigating.
+  href?: string;
+  // Opens this URL in the shared lightbox dialog as an embedded video (an
+  // iframe), instead of navigating. Used for the Projects page's "Watch
+  // walkthrough"; the page must render <Lightbox />.
+  lightboxSrc?: string;
   // Dimmed text after the label (e.g. the next project's name).
   detail?: string;
   // Start out focused (filled) when the page loads.
@@ -66,6 +72,9 @@ const { actions, inline = false } = Astro.props;
           href={action.href}
           autofocus={action.autofocus}
           data-sections={action.sections?.join(" ")}
+          data-lightbox-trigger={action.lightboxSrc ? "" : undefined}
+          data-lightbox-type={action.lightboxSrc ? "iframe" : undefined}
+          data-lightbox-src={action.lightboxSrc}
           hidden={
             action.sections ? !action.sections.includes("overview") : undefined
           }
