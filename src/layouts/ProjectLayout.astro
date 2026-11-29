@@ -50,6 +50,8 @@ interface Props {
   gallery?: GalleryItem[];
   // The project the "Next project" action leads to (wraps around to the first).
   next?: { slug: string; name: string };
+  // The project the "Previous project" action leads to (wraps around to the last).
+  prev?: { slug: string; name: string };
 }
 
 const {
@@ -70,6 +72,7 @@ const {
   heroArt,
   gallery = [],
   next,
+  prev,
 } = Astro.props;
 
 const hasWalkthrough = Boolean(loomUrl);
@@ -98,10 +101,20 @@ const sectionChips = [
 // requires the /embed/<id> path. Only needed here for the preconnect hints.
 const embedSrc = loomUrl?.replace("/share/", "/embed/");
 
-// Bottom-nav actions: Next project (X) and Back (Esc, to the project's home
-// preview), the same in every section. The Overview's own "Read deep dive /
+// Bottom-nav actions: Previous project (Z), Next project (X) and Back (Esc, to
+// the project's home preview), the same in every section. The Overview's own "Read deep dive /
 // Watch walkthrough / View gallery" actions are buttons inside that section.
 const actions: NavAction[] = [
+  ...(prev
+    ? [
+        {
+          label: "Previous project",
+          detail: prev.name.replace(/^Project\s+/, ""),
+          shortcut: "z",
+          href: `/projects/${prev.slug}`,
+        },
+      ]
+    : []),
   ...(next
     ? [
         {

@@ -37,6 +37,10 @@ const {
   actions = [],
 } = Astro.props;
 const hasBottomNav = actions.length > 0;
+// The Projects page puts the bar in the page flow (80px under the content);
+// every other page pins it to the bottom of the viewport.
+const inlineBottomNav = hasBottomNav && page === "home";
+const fixedBottomNav = hasBottomNav && !inlineBottomNav;
 ---
 
 <!doctype html>
@@ -87,14 +91,15 @@ const hasBottomNav = actions.length > 0;
     class:list={[
       "bg-portfolio-page flex min-h-screen flex-col overflow-x-hidden font-mono",
       // Leave room so the fixed bottom bar never covers the end of the page.
-      hasBottomNav && "pb-24",
+      fixedBottomNav && "pb-24",
     ]}
   >
     {hideTopNav ? null : <TopNav />}
     <div class="flex-1">
       <slot />
+      {inlineBottomNav ? <BottomNav actions={actions} inline /> : null}
     </div>
-    {hasBottomNav ? <BottomNav actions={actions} /> : null}
+    {fixedBottomNav ? <BottomNav actions={actions} /> : null}
     <script>
       import { runFadeUpStagger } from "@/lib/animations";
       import { initShortcuts } from "@/lib/shortcuts";
