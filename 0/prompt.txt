@@ -1,0 +1,1 @@
+Also remove the subnav from the about page on small viewports
