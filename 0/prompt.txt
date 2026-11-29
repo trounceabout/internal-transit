@@ -1,0 +1,5 @@
+Not yet
+
+---
+
+Let's decrease the size of the icons in the top nav (projects and about) to 16px as well, please
