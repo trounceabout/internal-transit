@@ -580,14 +580,18 @@ html[data-crt] .crt {
   backdrop-filter: url(#crt-aberration);
   opacity: calc(var(--crt, 0) * var(--crt, 0) * var(--crt, 0));
 }
-/* Scanlines: a 1px dark line every 2px, up to 30% strength. Plain dark lines
-   with no blend mode: this layer used to use `mix-blend-mode: hard-light`, which
-   looks nearly the same but made Safari stop delivering mouse events to the page
-   underneath (hover, outside clicks) whenever the effect was on. */
+/* Scanlines: a 1px dark line every 2px, up to 30% strength. This used to be
+   `mix-blend-mode: hard-light`, which multiplies the page by the line colour
+   (a dark line makes whatever is under it darker); that blend mode made Safari
+   stop delivering mouse events to the page, so it is done with plain black
+   instead. Black at 88% gives the same darkening as that multiply (the old
+   line colour was about 6% lightness, i.e. a 0.12 multiplier). A near-black
+   colour would not do: on a dark page it is as light as the page, so the lines
+   would barely show. */
 .crt-scanlines {
   background: repeating-linear-gradient(
     to bottom,
-    hsl(210deg 15% 6% / 1) 0px 1px,
+    rgb(0 0 0 / 0.88) 0px 1px,
     transparent 1px 2px
   );
   opacity: calc(var(--crt, 0) * 0.3);
