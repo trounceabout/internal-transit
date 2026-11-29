@@ -8,8 +8,7 @@
 // replaces) is a plain <button> + <script> with getElementById/classList.
 // A lightbox's focus-trap/Escape/click-outside needs are small and stable
 // enough not to justify introducing React hydration just for this.
-import { Close } from "pixelarticons/react/Close";
-import PillButton from "@/components/case-study/PillButton.astro";
+import ActionButton from "@/components/ActionButton.astro";
 ---
 
 <div
@@ -21,15 +20,13 @@ import PillButton from "@/components/case-study/PillButton.astro";
   aria-hidden="true"
 >
   <div id="lightbox-content" class="lightbox-content relative">
-    <PillButton
-      id="lightbox-close"
-      icon={Close}
-      label="Close"
-      size="sm"
-      iconColor="oklch(58.6% 0.253 17.585)"
-      background="color-mix(in oklch, oklch(58.6% 0.253 17.585) 15%, transparent)"
-      class="absolute right-0 bottom-full mb-4"
-    />
+    <!-- The site's standard action button, with Esc as its key (like "Back"
+         on the other pages). It follows the page theme, like the scrim behind
+         it. Esc itself is handled by this file's keydown listener below, and
+         shortcuts.ts ignores shortcut buttons inside a closed dialog. -->
+    <div class="absolute right-0 bottom-full mb-4">
+      <ActionButton id="lightbox-close" label="Close" shortcut="esc" />
+    </div>
     <div id="lightbox-media" class="overflow-hidden rounded-lg"></div>
   </div>
 </div>

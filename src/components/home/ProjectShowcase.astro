@@ -76,7 +76,7 @@ const after =
     aria-label="Projects"
     data-project-bar
     style={`--bar-shift: ${barShift}px;`}
-    class="project-bar -mx-6 flex items-center gap-6 overflow-x-auto px-6 lg:overflow-x-clip lg:pl-[calc(1.5rem+var(--page-gutter))]"
+    class="project-bar vt-project-bar -mx-6 flex items-center gap-6 overflow-x-auto px-6 lg:overflow-x-clip lg:pl-[calc(1.5rem+var(--page-gutter))]"
   >
     {
       projects.map((project, index) => {
@@ -315,6 +315,15 @@ const after =
 
   a.project-tile:not([aria-current="page"]):hover .tile {
     transform: translateY(-2px);
+  }
+  /* A slight shadow on hover, from the themed --cartridge-shadow token (a
+     drop-shadow filter, so it follows the tile's stepped pixel corners; the
+     token is deeper in dark mode so it still shows). It sits on the wrapper
+     rather than the tile because clip-path would cut off a shadow on the tile
+     itself, and it fades in via the wrapper's filter transition. */
+  a.project-tile:not([aria-current="page"]):hover .tile-wrap,
+  a.project-tile:not([aria-current="page"]):focus-visible .tile-wrap {
+    filter: var(--cartridge-shadow);
   }
 
   @media (prefers-reduced-motion: no-preference) {

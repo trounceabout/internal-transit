@@ -127,7 +127,11 @@ export function initShortcuts() {
       ...document.querySelectorAll<HTMLElement>(
         `[data-shortcut="${CSS.escape(key)}"]`,
       ),
-    ].find((el) => !el.closest("[hidden]"));
+    ].find(
+      // Skip hidden elements, and anything inside a closed dialog (such as the
+      // lightbox's own Esc "Close" button, which must not steal Esc from "Back").
+      (el) => !el.closest("[hidden]") && !el.closest('[aria-hidden="true"]'),
+    );
     if (!target) return;
 
     event.preventDefault();
