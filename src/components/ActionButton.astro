@@ -184,6 +184,21 @@ const keyName = shortcut?.toLowerCase();
   .action-button:focus .action-detail {
     color: color-mix(in srgb, var(--portfolio-bg) 55%, transparent);
   }
+  /* The project names ("Previous project Watchtower") make the case-study
+     bottom bar about 830px wide, plus the 300px side-nav inset on every section
+     after the Overview. Drop them where that doesn't fit: below 840px at any
+     section, and from 1024 to 1139px once the side nav is showing. (Below 640px
+     the max-sm:hidden class on the element already hides them.) */
+  @media (min-width: 40rem) and (max-width: 52.4375rem) {
+    .action-detail {
+      display: none;
+    }
+  }
+  @media (min-width: 64rem) and (max-width: 71.1875rem) {
+    :global(body[data-section]:not([data-section="overview"])) .action-detail {
+      display: none;
+    }
+  }
 
   /* "Depress on click": shrink slightly and collapse the shadow so the
      button sinks toward the page. */
