@@ -1,0 +1,13 @@
+Push and open PR
+
+---
+
+Let's merge 85
+
+---
+
+We have some problems:
+
+* The hover and arrow keys of the bottom nav items on the Projects page no longer works
+* Clicking outside of the settings popover doesn't close it
+* The slider doesn't look right. Take a very close look in Figma and refine it
