@@ -1,0 +1,7 @@
+Push to PR
+
+---
+
+Ope, you shouldn't have mess with the switch or the theme toggle. Both of those looked better in browser than in Figma. The slider was the only thing that needed adjusting. 
+
+While you're in there reversing those changes, can you also make the cursor when a user hovers the slider be a grab hand instead? Then when they're sliding it (active, holding down left click) have the closed grab hand?
