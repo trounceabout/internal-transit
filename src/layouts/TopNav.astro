@@ -169,30 +169,49 @@ const navItems = [
   // (empty) <time> element instead of keeping the persisted one.
   document.addEventListener("astro:page-load", renderClock);
 
-  // ─── Hide the bottom bar on scroll down, show on scroll up ───────────────
+  // ─── Bottom bar: hide on scroll down, show on scroll up ──────────────────
   // The header no longer moves (it's a normal, non-sticky element), but the
-  // fixed bottom action bar still slides away while reading down the page and
-  // returns as soon as you scroll back up. Only starts hiding once you're past
-  // the top, and ignores tiny scroll jitters (< 6px) so it doesn't flicker.
+  // fixed bottom action bar slides away while reading down the page and returns
+  // as soon as you scroll back up. It is hidden only while ALL of these hold:
+  //   - the last scroll was downward (and past the top; tiny jitters under 6px
+  //     are ignored so it doesn't flicker),
+  //   - the page isn't scrolled to the very bottom (the end of a page is where
+  //     you'd look for the actions), and
+  //   - the mouse isn't at the bottom edge of the window (moving the pointer
+  //     there slides the bar in, like a hidden dock).
   //
-  // Scroll events can fire many times per frame, so the work is done at most
-  // once per animation frame, and the DOM is only touched when the bar
-  // actually needs to change state (not on every scroll tick).
+  // Scroll events can fire many times per frame, so the scroll work runs at most
+  // once per animation frame, and the DOM is only touched when the bar actually
+  // needs to change state.
   let lastY = window.scrollY;
+  let scrolledDown = false;
+  let atPageBottom = false;
+  let pointerAtEdge = false;
   let barHidden = false;
   let scrollQueued = false;
 
-  function updateBottomBar() {
-    scrollQueued = false;
-    const y = window.scrollY;
-    if (Math.abs(y - lastY) < 6) return;
-    const hide = y > lastY && y > 120;
-    lastY = y;
+  // How close to the bottom edge (px) the mouse must get to bring the bar in.
+  const EDGE_ZONE = 40;
+
+  function applyBar() {
+    const hide = scrolledDown && !atPageBottom && !pointerAtEdge;
     if (hide === barHidden) return;
     barHidden = hide;
     document
       .querySelectorAll<HTMLElement>(".bottom-nav")
       .forEach((bar) => bar.toggleAttribute("data-hidden", hide));
+  }
+
+  function updateBottomBar() {
+    scrollQueued = false;
+    const y = window.scrollY;
+    atPageBottom =
+      window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+    if (Math.abs(y - lastY) >= 6) {
+      scrolledDown = y > lastY && y > 120;
+      lastY = y;
+    }
+    applyBar();
   }
 
   window.addEventListener(
@@ -204,10 +223,36 @@ const navItems = [
     },
     { passive: true },
   );
+
+  // Mouse at the bottom edge: slide the bar in; moving back up and away lets it
+  // go again. While it's showing, the "edge" grows to cover the bar itself, so
+  // moving up to click a button doesn't hide it from under the pointer. Mouse
+  // only (touch has no hover).
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      if (event.pointerType !== "mouse") return;
+      const zone = pointerAtEdge
+        ? (document.querySelector<HTMLElement>(".bottom-nav")?.offsetHeight ??
+          EDGE_ZONE)
+        : EDGE_ZONE;
+      const inZone = event.clientY >= window.innerHeight - zone;
+      if (inZone === pointerAtEdge) return;
+      pointerAtEdge = inZone;
+      applyBar();
+    },
+    { passive: true },
+  );
+
   // Each page renders its own bottom bar, visible to start with, so the
   // tracked state starts over after every navigation.
   document.addEventListener("astro:page-load", () => {
     lastY = window.scrollY;
+    scrolledDown = false;
+    pointerAtEdge = false;
+    atPageBottom =
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 4;
     barHidden = false;
   });
 
