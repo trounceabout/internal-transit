@@ -300,7 +300,11 @@ import ActionButton from "@/components/ActionButton.astro";
     if (!dialog || !mediaBox) return;
 
     dialog.classList.remove("is-open");
+    let finished = false;
     const finish = () => {
+      // Runs once, and not at all if the dialog was opened again meanwhile.
+      if (finished || dialog.classList.contains("is-open")) return;
+      finished = true;
       dialog.setAttribute("aria-hidden", "true");
       mediaBox.replaceChildren();
       document.body.style.overflow = "";
@@ -310,16 +314,22 @@ import ActionButton from "@/components/ActionButton.astro";
 
     if (prefersReducedMotion()) {
       finish();
-    } else {
-      // transitionend also fires for the child elements and for each
-      // property, so wait for the backdrop's own opacity fade.
-      const onEnd = (e: TransitionEvent) => {
-        if (e.target !== dialog || e.propertyName !== "opacity") return;
-        dialog.removeEventListener("transitionend", onEnd);
-        finish();
-      };
-      dialog.addEventListener("transitionend", onEnd);
+      return;
     }
+    // Normally the cleanup runs when the backdrop's fade-out ends...
+    // (transitionend also fires for the child elements and for each property,
+    // so wait for the backdrop's own opacity.)
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target !== dialog || e.propertyName !== "opacity") return;
+      dialog.removeEventListener("transitionend", onEnd);
+      finish();
+    };
+    dialog.addEventListener("transitionend", onEnd);
+    // ...but it must not depend on that event arriving. If it never did, the
+    // dialog would look closed while still flagged open (aria-hidden="false"),
+    // which locks page scrolling and makes shortcuts.ts ignore every key, Esc
+    // included. The fade is 500ms, so this runs just after it.
+    setTimeout(finish, 650);
   }
 
   document.addEventListener("click", (e) => {
@@ -375,11 +385,16 @@ import ActionButton from "@/components/ActionButton.astro";
   // away if the page is already there.
   if (document.readyState !== "loading") bind();
 
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    if (!backdrop?.classList.contains("is-open")) return;
-    closeLightbox();
-  });
+  // Capture phase, so Esc closes the dialog before anything else can swallow it.
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Escape") return;
+      if (!backdrop?.classList.contains("is-open")) return;
+      closeLightbox();
+    },
+    true,
+  );
 
   // Minimal focus trap: if focus ever lands outside the lightbox while
   // it's open, pull it back to the close button.
