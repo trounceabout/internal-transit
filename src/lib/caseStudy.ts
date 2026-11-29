@@ -6,7 +6,7 @@
 // #deep-dive, #walkthrough, #gallery). Nothing here controls the scrolling
 // itself — it only *observes* it.
 import { animate, stagger } from "motion";
-import { prefersReducedMotion } from "@/lib/animations";
+import { fontsReady, prefersReducedMotion } from "@/lib/animations";
 
 // Everything we attach to window/document is removed through this controller
 // when the reader navigates away, so listeners never pile up across
@@ -116,13 +116,13 @@ export function initCaseStudy() {
   window.addEventListener("resize", onScroll, { passive: true, signal });
   update();
 
-  playOverviewEntrance(root);
+  void playOverviewEntrance(root);
 }
 
 // ─── Overview entrance ─────────────────────────────────────────────────────
 // Basic first pass: the icon tile springs in, the headline's words rise and
 // de-blur one after another, then the description and facts fade up.
-function playOverviewEntrance(root: HTMLElement) {
+async function playOverviewEntrance(root: HTMLElement) {
   const q = (name: string) => [
     ...root.querySelectorAll<HTMLElement>(`[data-ov="${name}"]`),
   ];
@@ -140,6 +140,11 @@ function playOverviewEntrance(root: HTMLElement) {
     });
     return;
   }
+
+  // Wait for the web fonts before starting: the headline is set in Redaction,
+  // and a font arriving mid-animation re-flows the words as they rise in.
+  await fontsReady();
+  if (!root.isConnected) return;
 
   // The hero artwork springs in; the headline's words rise and de-blur one
   // after another; then the project chip, description, and the menu + details
