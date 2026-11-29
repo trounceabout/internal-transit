@@ -1,0 +1,13 @@
+Push to PR
+
+---
+
+Doesn't look like that fixed it
+
+---
+
+That's not how I have it. It's part of the window and does in fact adjust the size of the viewport (just like it does in Chrome). The issue does appear to be something different than I original thought though. It's not that the page won't resize, it's that it doesn't reflow when I adjust the window via the inspector. It does it properly when I adjust the entire window itself. Very strange. 
+
+While we're here, can we just hide the sub nav on the project pages on small viewports?
+
+Also, let's get rid of the min-height on the walkthrough section. It's unnecessarily tall.
