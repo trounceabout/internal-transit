@@ -5,42 +5,90 @@
 //
 // The tag's length is read from the video itself once its metadata loads, so
 // no one has to keep a hand-typed duration in sync with the file.
+//
+// Safari is pickier than Chrome about autoplay and about loading media that
+// is off-screen, so this is written defensively:
+//  - width/height attributes give the <video> its 1000x550 shape before
+//    anything loads (otherwise an unloaded video is the browser default 300x150,
+//    a flat gray 2:1 box);
+//  - the MP4 (H.264) is listed first, since every Safari plays it, with the
+//    WebM as the fallback for browsers without H.264;
+//  - `preload="auto"` asks for the data up front;
+//  - the script sets `muted` as a property (what autoplay policies check),
+//    plays the loop when it scrolls into view and pauses it when it leaves.
+//
+// With `lightbox`, clicking the loop (or Enter/Space on it) opens it enlarged
+// in the shared Lightbox, the same way LightboxImage does for stills.
+import { ArrowsScale } from "pixelarticons/react/ArrowsScale";
+
 interface Props {
   webm: string;
   mp4: string;
   caption?: string;
   // Gallery tile: a 276px-tall, 8px-cornered crop with no loop tag.
   flat?: boolean;
+  // Click to open this loop enlarged in the Lightbox (the page must render
+  // <Lightbox />, as ProjectLayout does).
+  lightbox?: boolean;
 }
 
-const { webm, mp4, caption, flat = false } = Astro.props;
+const { webm, mp4, caption, flat = false, lightbox = false } = Astro.props;
+
+// The loop sits inside a click target only when it opens the Lightbox;
+// otherwise the wrapper is a no-op Fragment.
+const Wrapper = lightbox ? "span" : Fragment;
+const wrapperProps = lightbox
+  ? {
+      class: "lightbox-hover-wrap cursor-pointer",
+      "data-lightbox-trigger": "",
+      "data-lightbox-type": "video",
+      "data-lightbox-webm": webm,
+      "data-lightbox-mp4": mp4,
+      role: "button",
+      tabindex: 0,
+      "aria-label": caption ? `Enlarge: ${caption}` : "Enlarge loop",
+    }
+  : {};
 ---
 
 <figure class="m-0 flex flex-col gap-4">
-  <div
-    class:list={[
-      "loop-video relative overflow-hidden",
-      flat ? "rounded-md" : "rounded-[4px]",
-    ]}
-  >
-    <video
-      class:list={["block w-full", flat ? "h-[276px] object-cover" : "h-auto"]}
-      autoplay
-      loop
-      muted
-      playsinline
+  <Wrapper {...wrapperProps}>
+    <div
+      class:list={[
+        "loop-video relative overflow-hidden",
+        flat ? "rounded-md" : "rounded-[4px]",
+      ]}
     >
-      <source src={webm} type="video/webm" />
-      <source src={mp4} type="video/mp4" />
-    </video>
+      <video
+        class:list={[
+          "block w-full",
+          flat ? "h-[276px] object-cover" : "h-auto",
+        ]}
+        width="1000"
+        height="550"
+        autoplay
+        loop
+        muted
+        playsinline
+        preload="auto"
+      >
+        <source src={mp4} type="video/mp4" />
+        <source src={webm} type="video/webm" />
+      </video>
+      {
+        !flat && (
+          <span class="loop-tag" hidden>
+            LOOP
+          </span>
+        )
+      }
+    </div>
     {
-      !flat && (
-        <span class="loop-tag" hidden>
-          LOOP
-        </span>
+      lightbox && (
+        <ArrowsScale width={32} height={32} className="lightbox-expand-icon" />
       )
     }
-  </div>
+  </Wrapper>
   {
     caption && (
       <figcaption class="font-plex-sans text-portfolio-ink text-base leading-6">
@@ -73,22 +121,44 @@ const { webm, mp4, caption, flat = false } = Astro.props;
 </style>
 
 <script>
-  // "LOOP · 5S" / "LOOP · 6.5S": whole seconds drop the decimal.
-  function labelLoops() {
+  // Per loop: label the tag, and keep playback going. Runs on first load and
+  // after every client-side navigation (the video elements are new each time).
+  function setupLoops() {
     document.querySelectorAll<HTMLElement>(".loop-video").forEach((box) => {
       const video = box.querySelector("video");
+      if (!video || box.dataset.ready) return;
+      box.dataset.ready = "true";
+
+      // "LOOP · 5S" / "LOOP · 6.5S": whole seconds drop the decimal.
       const tag = box.querySelector<HTMLElement>(".loop-tag");
-      if (!video || !tag || tag.dataset.ready) return;
-      const apply = () => {
-        if (!Number.isFinite(video.duration)) return;
+      const applyTag = () => {
+        if (!tag || tag.dataset.ready || !Number.isFinite(video.duration))
+          return;
         const secs = Math.round(video.duration * 2) / 2;
         tag.textContent = `LOOP · ${secs}S`;
         tag.hidden = false;
         tag.dataset.ready = "true";
       };
-      if (video.readyState >= 1) apply();
-      else video.addEventListener("loadedmetadata", apply, { once: true });
+      if (video.readyState >= 1) applyTag();
+      else video.addEventListener("loadedmetadata", applyTag, { once: true });
+
+      // Autoplay policies look at the `muted` property, which the attribute
+      // alone doesn't always set on an element that was moved between documents.
+      video.muted = true;
+
+      // Play while visible, pause while not: Safari holds back off-screen
+      // autoplay media, and there's no point decoding a loop nobody can see.
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) video.play().catch(() => {});
+            else video.pause();
+          }
+        },
+        { threshold: 0.1 },
+      );
+      observer.observe(video);
     });
   }
-  document.addEventListener("astro:page-load", labelLoops);
+  document.addEventListener("astro:page-load", setupLoops);
 </script>

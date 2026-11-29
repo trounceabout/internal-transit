@@ -23,6 +23,7 @@ import type { ComponentType, SVGProps } from "react";
 interface GalleryItem {
   kind: "image" | "video";
   src?: string;
+  fullSrc?: string;
   webm?: string;
   mp4?: string;
   alt: string;
@@ -300,9 +301,7 @@ const actions: NavAction[] = [
     padding-bottom: var(--ping-section-gap);
   }
 
-  /* Only the intro drops its top padding (nothing above it to pad against). A
-     bare :first-child would also strip the Problem card's top padding, since
-     that card is the first child of its .ps-card wrapper. */
+  /* Only the intro drops its top padding (nothing above it to pad against). */
   .article-body :global(#intro) {
     padding-top: 0;
   }
@@ -604,43 +603,6 @@ const actions: NavAction[] = [
   }
   .article-body :global(#intro > * + *) {
     margin-top: 1.75rem; /* 28px */
-  }
-
-  /* ─── Deep dive: Problem + Solution ────────────────────────────────────── */
-  /* Two stacked cards that overlap by 24px: the Problem card sits on top (an
-     opaque, faintly raised surface) and the Solution card tucks in beneath it,
-     so its outline peeks out around the Problem card's rounded bottom corners. */
-  .article-body :global(.ps-card) {
-    display: flow-root;
-  }
-  /* Figma draws these borders inside the box, so the 1px comes out of the 60px
-     padding (a 464px / 272px card, not 466 / 274). */
-  .article-body :global(.ps-card .ping-section) {
-    padding: calc(var(--ping-section-gap) - 1px)
-      calc(var(--ping-card-padding) - 1px);
-  }
-  .article-body :global(.ps-card .ping-section--problem) {
-    position: relative;
-    z-index: 2;
-    margin: 0 0 -24px;
-    background: color-mix(
-      in srgb,
-      var(--portfolio-ink) 4%,
-      var(--portfolio-bg)
-    );
-  }
-  .article-body :global(.ps-card .ping-section--solution) {
-    position: relative;
-    z-index: 1;
-    margin: 0;
-    border: 1px solid var(--icon-color);
-    /* Brightest at the bottom, fading out toward the top (Figma: to-top,
-       13% to 0%). */
-    background: linear-gradient(
-      0deg,
-      color-mix(in oklch, var(--icon-color) 13%, transparent) 0%,
-      color-mix(in oklch, var(--icon-color) 0%, transparent) 100%
-    );
   }
 
   /* ─── Deep dive: Before / After ────────────────────────────────────────── */

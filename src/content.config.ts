@@ -60,6 +60,9 @@ const projects = defineCollection({
           kind: z.enum(["image", "video"]),
           // image: `src`; video: `webm` + `mp4`.
           src: z.string().optional(),
+          // image only: a larger version the Lightbox loads when the tile is
+          // clicked (same aspect ratio as `src`). Omit to enlarge `src`.
+          fullSrc: z.string().optional(),
           webm: z.string().optional(),
           mp4: z.string().optional(),
           alt: z.string(),

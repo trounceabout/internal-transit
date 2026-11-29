@@ -6,6 +6,8 @@ import LightboxImage from "@/components/case-study/LightboxImage.astro";
 
 interface Side {
   src: string;
+  // Optional larger version for the Lightbox (see LightboxImage.astro).
+  fullSrc?: string;
   alt: string;
   label: string;
   caption: string;
@@ -26,7 +28,12 @@ const { before, after } = Astro.props;
       { side: after, after: true },
     ].map(({ side, after: isAfter }) => (
       <figure class="side">
-        <LightboxImage src={side.src} alt={side.alt} flat />
+        <LightboxImage
+          src={side.src}
+          fullSrc={side.fullSrc}
+          alt={side.alt}
+          flat
+        />
         <figcaption>
           <span class:list={["label", isAfter && "label--after"]}>
             {side.label}

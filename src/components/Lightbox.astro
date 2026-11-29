@@ -161,20 +161,76 @@ import PillButton from "@/components/case-study/PillButton.astro";
   // against the rounded corner (same bug, same fix, as LightboxImage.astro).
   // So #lightbox-media itself is sized and shadowed here; the leaf element
   // just fills it edge to edge.
-  function buildImageMedia(trigger: HTMLElement) {
+  // Resolves with the loaded image, or null if it fails to load.
+  function loadImage(url: string): Promise<HTMLImageElement | null> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  // If the trigger names a larger version of the picture
+  // (data-lightbox-full, from LightboxImage's `fullSrc`), load that one and
+  // size the enlarged view from *its* natural size, so what opens is the
+  // sharp, larger image rather than the inline one stretched. Otherwise (or if
+  // the large file fails to load) the inline image is enlarged as before.
+  async function buildImageMedia(trigger: HTMLElement) {
     const sourceImg = trigger.querySelector("img");
     if (!sourceImg) return null;
 
-    const { width, height } = computeEnlargedSize(
-      sourceImg.naturalWidth || sourceImg.width,
-      sourceImg.naturalHeight || sourceImg.height,
-    );
+    let url = sourceImg.currentSrc || sourceImg.src;
+    let naturalWidth = sourceImg.naturalWidth || sourceImg.width;
+    let naturalHeight = sourceImg.naturalHeight || sourceImg.height;
+
+    const fullUrl = trigger.getAttribute("data-lightbox-full");
+    if (fullUrl) {
+      const full = await loadImage(fullUrl);
+      if (full) {
+        url = fullUrl;
+        naturalWidth = full.naturalWidth;
+        naturalHeight = full.naturalHeight;
+      }
+    }
+
+    const { width, height } = computeEnlargedSize(naturalWidth, naturalHeight);
 
     const img = document.createElement("img");
-    img.src = sourceImg.src;
+    img.src = url;
     img.alt = sourceImg.alt;
     img.className = "block size-full object-cover";
     return { el: img, width, height };
+  }
+
+  // A looping video (LoopVideo's `lightbox` mode). The loops are 1000x550.
+  function buildVideoMedia(trigger: HTMLElement) {
+    const webm = trigger.getAttribute("data-lightbox-webm");
+    const mp4 = trigger.getAttribute("data-lightbox-mp4");
+    if (!webm && !mp4) return null;
+
+    const { width, height } = computeEnlargedSize(1000, 550);
+
+    const video = document.createElement("video");
+    // Set as properties (not just attributes) so autoplay is allowed.
+    video.muted = true;
+    video.loop = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.className = "block size-full object-cover";
+    // MP4 first, WebM as the fallback (see LoopVideo.astro for why).
+    for (const [src, type] of [
+      [mp4, "video/mp4"],
+      [webm, "video/webm"],
+    ] as const) {
+      if (!src) continue;
+      const source = document.createElement("source");
+      source.src = src;
+      source.type = type;
+      video.append(source);
+    }
+    video.play().catch(() => {});
+    return { el: video, width, height };
   }
 
   function buildIframeMedia(trigger: HTMLElement) {
@@ -195,16 +251,30 @@ import PillButton from "@/components/case-study/PillButton.astro";
     return { el: iframe, width, height };
   }
 
-  function openLightbox(trigger: HTMLElement) {
+  // True while a trigger is being turned into media (a full-size image may
+  // still be downloading), so a second click can't open it twice.
+  let opening = false;
+
+  async function openLightbox(trigger: HTMLElement) {
     // Copied to consts so TypeScript keeps the null check below valid inside
     // the callbacks (it can't track reassignable `let`s across closures).
     const dialog = backdrop;
     const mediaBox = media;
-    if (!dialog || !mediaBox) return;
+    if (!dialog || !mediaBox || opening) return;
 
+    opening = true;
     const type = trigger.getAttribute("data-lightbox-type");
-    const built =
-      type === "iframe" ? buildIframeMedia(trigger) : buildImageMedia(trigger);
+    let built;
+    try {
+      built =
+        type === "iframe"
+          ? buildIframeMedia(trigger)
+          : type === "video"
+            ? buildVideoMedia(trigger)
+            : await buildImageMedia(trigger);
+    } finally {
+      opening = false;
+    }
     if (!built) return;
 
     mediaBox.replaceChildren(built.el);
@@ -287,19 +357,27 @@ import PillButton from "@/components/case-study/PillButton.astro";
   });
 
   // Per-page wiring: the close button and backdrop are brand-new elements
-  // after each navigation, so attaching listeners here can't stack up.
+  // after each navigation. The data-bound flag keeps a second bind() on the
+  // same elements from attaching their listeners twice.
   function bind() {
     backdrop = document.getElementById("lightbox");
     content = document.getElementById("lightbox-content");
     media = document.getElementById("lightbox-media");
     closeButton = document.getElementById("lightbox-close");
+    if (!backdrop || backdrop.dataset.bound) return;
+    backdrop.dataset.bound = "true";
 
     closeButton?.addEventListener("click", closeLightbox);
-    backdrop?.addEventListener("click", (e) => {
+    backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) closeLightbox();
     });
   }
   document.addEventListener("astro:page-load", bind);
+  // This module can finish loading after "astro:page-load" has already fired
+  // (e.g. the first client-side navigation onto a page with a lightbox from one
+  // without), in which case that event would never reach bind(). Bind straight
+  // away if the page is already there.
+  if (document.readyState !== "loading") bind();
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;

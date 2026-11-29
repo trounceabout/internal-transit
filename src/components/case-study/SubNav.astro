@@ -6,6 +6,10 @@
 // is inside that section. The script in src/lib/caseStudy.ts keeps this in
 // sync with scrolling: it sets `data-active-section` on this <nav> (which the
 // CSS below uses to expand the sub-items) and `aria-current` on the links.
+//
+// Sized to match the About page's SectionNav (16px text, 46px-tall rows with
+// 20px side padding, the same pixel-corner pill); sub-items and the 600 weight
+// on the current item are the only differences.
 interface Props {
   hasWalkthrough?: boolean;
   hasGallery?: boolean;
@@ -27,7 +31,7 @@ const deepDiveItems = [
 <nav
   aria-label="Case study sections"
   data-subnav
-  class="subnav font-mono text-sm"
+  class="subnav font-mono text-base"
 >
   <a href="#overview" data-section-link="overview" class="subnav-link">
     Overview
@@ -87,7 +91,7 @@ const deepDiveItems = [
 
   .subnav-link {
     display: block;
-    padding: 0.5rem 0.75rem;
+    padding: 0.6875rem 1.25rem; /* 11px / 20px: a 46px-tall row, like About */
     border-radius: 0.5rem;
     color: var(--portfolio-muted);
     transition:
@@ -109,38 +113,38 @@ const deepDiveItems = [
     background-color: var(--portfolio-nav-active);
     color: var(--portfolio-ink);
     font-weight: 600;
-    /* Figma's pill has stepped, pixel-style corners (6px deep, in 1.5 / 1.5 / 3px
-       bands) rather than a smooth radius. */
+    /* Figma's pill has stepped, pixel-style corners (8px deep, in 2 / 2 / 4px
+       bands) rather than a smooth radius. Same shape as About's SectionNav. */
     border-radius: 0;
     clip-path: polygon(
       6px 0,
       calc(100% - 6px) 0,
-      calc(100% - 6px) 1.5px,
-      calc(100% - 4px) 1.5px,
-      calc(100% - 4px) 3px,
-      calc(100% - 2px) 3px,
-      calc(100% - 2px) 6px,
-      100% 6px,
-      100% calc(100% - 6px),
-      calc(100% - 2px) calc(100% - 6px),
-      calc(100% - 2px) calc(100% - 3px),
-      calc(100% - 4px) calc(100% - 3px),
-      calc(100% - 4px) calc(100% - 1.5px),
-      calc(100% - 6px) calc(100% - 1.5px),
+      calc(100% - 6px) 2px,
+      calc(100% - 4px) 2px,
+      calc(100% - 4px) 4px,
+      calc(100% - 2px) 4px,
+      calc(100% - 2px) 8px,
+      100% 8px,
+      100% calc(100% - 8px),
+      calc(100% - 2px) calc(100% - 8px),
+      calc(100% - 2px) calc(100% - 4px),
+      calc(100% - 4px) calc(100% - 4px),
+      calc(100% - 4px) calc(100% - 2px),
+      calc(100% - 6px) calc(100% - 2px),
       calc(100% - 6px) 100%,
       6px 100%,
-      6px calc(100% - 1.5px),
-      4px calc(100% - 1.5px),
-      4px calc(100% - 3px),
-      2px calc(100% - 3px),
-      2px calc(100% - 6px),
-      0 calc(100% - 6px),
-      0 6px,
-      2px 6px,
-      2px 3px,
-      4px 3px,
-      4px 1.5px,
-      6px 1.5px
+      6px calc(100% - 2px),
+      4px calc(100% - 2px),
+      4px calc(100% - 4px),
+      2px calc(100% - 4px),
+      2px calc(100% - 8px),
+      0 calc(100% - 8px),
+      0 8px,
+      2px 8px,
+      2px 4px,
+      4px 4px,
+      4px 2px,
+      6px 2px
     );
   }
 
@@ -169,27 +173,31 @@ const deepDiveItems = [
     visibility: visible;
   }
 
-  /* Tree connector (Figma: a 1px line at x=13, with a rounded elbow leading into
-     each sub-item). The line runs from just inside the first item to where the
-     last elbow starts; each elbow is a 12px box with a left and bottom edge. */
+  /* Tree connector (Figma: a 1px line with a rounded elbow leading into each
+     sub-item). Rows are 46px tall (24px line + 11px padding top and bottom)
+     with 20px side padding, so the line sits at x=21 (just under the parent's
+     text, 20px in) and each elbow is a 12px box with a left and bottom edge
+     whose bottom lands on the middle of the text line (11px padding + 12px =
+     23px down). The line runs from just inside the first item to where the
+     last elbow starts (33px above the last row's bottom: 46 - 13). */
   .subnav-tree::before {
     content: "";
     position: absolute;
-    left: 13px;
+    left: 21px;
     top: 2px;
-    bottom: 29px;
+    bottom: 33px;
     width: 1px;
     background: var(--subnav-line);
   }
   .subnav-sublink {
     position: relative;
-    padding-left: 2rem;
+    padding-left: 2.5rem; /* 40px: text starts 20px past the connector line */
   }
   .subnav-sublink::before {
     content: "";
     position: absolute;
-    left: 13px;
-    top: 5px;
+    left: 21px;
+    top: 10px;
     width: 12px;
     height: 12.5px;
     border-left: 1px solid var(--subnav-line);
