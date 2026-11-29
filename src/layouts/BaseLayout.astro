@@ -154,8 +154,10 @@ const fixedBottomNav = hasBottomNav && !inlineBottomNav;
     <script>
       import { runFadeUpStagger } from "@/lib/animations";
       import { initShortcuts } from "@/lib/shortcuts";
+      import { initSounds } from "@/lib/sounds";
 
       initShortcuts();
+      initSounds();
 
       // Switching between Projects-page previews swaps the content in place, so
       // the router's cross-fade does the transition and the text shouldn't also
