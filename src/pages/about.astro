@@ -7,7 +7,6 @@ import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ProjectRow from "@/components/ProjectRow.astro";
 import SectionNav from "@/components/about/SectionNav.astro";
-import MobileSectionBar from "@/components/MobileSectionBar.astro";
 import { projectIconMap } from "@/lib/projectIconMap";
 import { Github } from "pixelarticons/react/Github";
 import { Discord } from "pixelarticons/react/Discord";
@@ -51,10 +50,8 @@ const elsewhere = [
     </h1>
 
     <div class="lg:grid lg:grid-cols-[260px_minmax(0,900px)] lg:gap-10">
-      <!-- Small screens: a row of chips instead of the side nav. -->
-      <MobileSectionBar items={sections} navAttr="data-section-nav" inFlow />
-
-      <!-- Side nav: sticky, shown from the lg breakpoint up. -->
+      <!-- Side nav: sticky, shown from the lg breakpoint up. Small screens have
+           no section nav. -->
       <aside class="hidden lg:block">
         <div class="sticky top-28">
           <SectionNav sections={sections} />
