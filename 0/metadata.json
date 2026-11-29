@@ -1,0 +1,56 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M8MPA7XZ1G2GY9YWQTVB2M99",
+  "session_id": "c1fe89f6-bb3d-4899-aad4-51085ef6dc0b",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-29T22:20:27.321852Z",
+  "branch": "feat/crt-and-sounds",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "src/components/settings/SettingsMenu.astro"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-sonnet-5-5",
+  "turn_id": "bd5c5eab7377",
+  "checkpoint_transcript_start": 6707,
+  "transcript_lines_at_start": 6707,
+  "compact_transcript_start": 700,
+  "token_usage": {
+    "input_tokens": 16,
+    "cache_creation_tokens": 1831,
+    "cache_read_tokens": 691864,
+    "output_tokens": 810,
+    "api_call_count": 6
+  },
+  "session_metrics": {
+    "turn_count": 46
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-11-29T22:20:25.548659Z",
+    "agent_lines": 2,
+    "agent_removed": 2,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 2,
+    "total_lines_changed": 4,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 159,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        ".claude/launch.json": 29,
+        ".claude/scheduled_tasks.lock": 1,
+        ".claude/settings.json": 90,
+        ".claude/settings.local.json": 19,
+        ".conductor/settings.local.toml": 20
+      }
+    }
+  ]
+}
