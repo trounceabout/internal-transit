@@ -1,0 +1,490 @@
+---
+// SettingsMenu.astro — the top nav's settings button and the popover it opens
+// (Figma: top bar frame 56:11907 and popover 105:4900). Three settings:
+//   - CRT effect: a 0-100 slider (src/components/settings/CrtOverlay.astro)
+//   - Button sounds: an on/off switch (src/lib/sounds.ts)
+//   - Theme: Light / Dark / System (src/lib/theme.ts)
+// All three are saved by src/lib/settings.ts. Plain HTML and a small script,
+// not a React component: the header is persisted across pages and the rest of
+// the site doesn't hydrate React.
+import { SlidersHorizontal } from "pixelarticons/react/SlidersHorizontal";
+import { Sun } from "pixelarticons/react/Sun";
+import { MoonStar } from "pixelarticons/react/MoonStar";
+---
+
+<div class="settings" data-settings>
+  <button
+    type="button"
+    data-settings-button
+    data-sound
+    data-tooltip="Settings"
+    data-tooltip-align="end"
+    aria-label="Settings"
+    aria-haspopup="dialog"
+    aria-expanded="false"
+    aria-controls="settings-panel"
+    class="settings-button text-portfolio-muted flex size-6 cursor-pointer items-center justify-center rounded-sm"
+  >
+    <SlidersHorizontal width={16} height={16} />
+  </button>
+
+  <div
+    id="settings-panel"
+    class="settings-panel"
+    role="dialog"
+    aria-label="Settings"
+    hidden
+  >
+    <div class="settings-row">
+      <div class="settings-head">
+        <label id="settings-crt-label" for="settings-crt">CRT effect</label>
+        <output for="settings-crt" data-crt-value class="settings-value"
+          >50</output
+        >
+      </div>
+      <div class="settings-slider">
+        <input
+          id="settings-crt"
+          data-crt-slider
+          type="range"
+          min="0"
+          max="100"
+          step="10"
+          value="50"
+        />
+      </div>
+    </div>
+
+    <div class="settings-row settings-row--inline">
+      <span id="settings-sounds-label">Button sounds</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked="true"
+        aria-labelledby="settings-sounds-label"
+        data-sounds-switch
+        data-sound
+        class="settings-switch"
+      >
+        <span class="settings-switch-knob"></span>
+      </button>
+    </div>
+
+    <div class="settings-row">
+      <span id="settings-theme-label">Theme</span>
+      <div
+        role="radiogroup"
+        aria-labelledby="settings-theme-label"
+        class="settings-segments"
+        data-theme-options
+      >
+        <button
+          type="button"
+          role="radio"
+          aria-checked="false"
+          data-theme-option="light"
+          data-sound
+          class="settings-segment"
+        >
+          <Sun width={16} height={16} />
+          <span>Light</span>
+        </button>
+        <button
+          type="button"
+          role="radio"
+          aria-checked="true"
+          data-theme-option="dark"
+          data-sound
+          class="settings-segment"
+        >
+          <MoonStar width={16} height={16} />
+          <span>Dark</span>
+        </button>
+        <button
+          type="button"
+          role="radio"
+          aria-checked="false"
+          data-theme-option="system"
+          data-sound
+          class="settings-segment"
+        >
+          <span>System</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .settings {
+    position: relative;
+  }
+  .settings-button {
+    transition: color 0.15s ease-out;
+  }
+  .settings-button:hover,
+  .settings-button[aria-expanded="true"] {
+    color: var(--portfolio-ink);
+  }
+  /* The tooltip would sit on top of the open popover; hide it while open. */
+  .settings-button[aria-expanded="true"]::after {
+    display: none;
+  }
+
+  /* The panel: themed surface, hairline border, the shared elevation shadow.
+     [hidden] has to be restated because this unlayered display rule would
+     otherwise beat the browser's own hidden styling. */
+  .settings-panel {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    width: min(278px, calc(100vw - 2rem));
+    border: 1px solid color-mix(in srgb, var(--portfolio-ink) 12%, transparent);
+    border-radius: 12px;
+    background-color: color-mix(
+      in srgb,
+      var(--portfolio-ink) 7%,
+      var(--portfolio-bg)
+    );
+    box-shadow: var(--media-frame-shadow);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--portfolio-ink);
+  }
+  .settings-panel[hidden] {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .settings-panel:not([hidden]) {
+      animation: settings-in 0.15s ease-out;
+    }
+  }
+  @keyframes settings-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  .settings-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+  }
+  .settings-row + .settings-row {
+    border-top: 1px solid
+      color-mix(in srgb, var(--portfolio-ink) 10%, transparent);
+  }
+  .settings-row--inline {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .settings-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .settings-value {
+    color: var(--portfolio-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ─── Slider ─────────────────────────────────────────────────────────── */
+  /* Eleven tick marks (0, 10 ... 100) behind a 2px track that is teal up to the
+     thumb. --fill (0-100%) is set from the script. */
+  .settings-slider {
+    --fill: 50%;
+    position: relative;
+    height: 20px;
+    border-right: 1px solid transparent;
+    background:
+      linear-gradient(
+          to right,
+          color-mix(in srgb, var(--portfolio-ink) 25%, transparent) 1px,
+          transparent 1px
+        )
+        0 50% / 10% 8px repeat-x,
+      linear-gradient(
+          to right,
+          color-mix(in srgb, var(--portfolio-ink) 25%, transparent),
+          color-mix(in srgb, var(--portfolio-ink) 25%, transparent)
+        )
+        0 50% / 100% 8px no-repeat;
+    background-blend-mode: normal;
+  }
+  .settings-slider input {
+    appearance: none;
+    -webkit-appearance: none;
+    display: block;
+    width: 100%;
+    height: 20px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .settings-slider input::-webkit-slider-runnable-track {
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(
+      to right,
+      var(--portfolio-accent) var(--fill),
+      color-mix(in srgb, var(--portfolio-ink) 25%, transparent) var(--fill)
+    );
+  }
+  .settings-slider input::-moz-range-track {
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(
+      to right,
+      var(--portfolio-accent) var(--fill),
+      color-mix(in srgb, var(--portfolio-ink) 25%, transparent) var(--fill)
+    );
+  }
+  .settings-slider input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 4px;
+    height: 16px;
+    margin-top: -7px;
+    border: 0;
+    border-radius: 2px;
+    background: var(--portfolio-ink);
+  }
+  .settings-slider input::-moz-range-thumb {
+    width: 4px;
+    height: 16px;
+    border: 0;
+    border-radius: 2px;
+    background: var(--portfolio-ink);
+  }
+  .settings-slider input:focus {
+    outline: none;
+  }
+  .settings-slider input:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--portfolio-accent);
+    outline-offset: 2px;
+  }
+  .settings-slider input:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--portfolio-accent);
+    outline-offset: 2px;
+  }
+
+  /* ─── Switch ─────────────────────────────────────────────────────────── */
+  .settings-switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 40px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background-color: var(--portfolio-keycap);
+    cursor: pointer;
+    transition: background-color 0.15s ease-out;
+  }
+  .settings-switch[aria-checked="true"] {
+    background-color: var(--portfolio-accent);
+  }
+  .settings-switch-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    background-color: #fff9f2;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+    transition: transform 0.15s ease-out;
+  }
+  .settings-switch[aria-checked="true"] .settings-switch-knob {
+    transform: translateX(16px);
+  }
+
+  /* ─── Theme: segmented control ───────────────────────────────────────── */
+  .settings-segments {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background-color: var(--portfolio-keycap);
+  }
+  .settings-segment {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--portfolio-muted);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease-out,
+      color 0.15s ease-out;
+  }
+  .settings-segment[aria-checked="true"] {
+    background-color: var(--portfolio-ink);
+    color: var(--portfolio-bg);
+  }
+  .settings-segment:not([aria-checked="true"]):hover {
+    color: var(--portfolio-ink);
+  }
+  .settings-button:focus-visible,
+  .settings-switch:focus-visible,
+  .settings-segment:focus-visible {
+    outline: 2px solid var(--portfolio-accent);
+    outline-offset: 2px;
+  }
+</style>
+
+<script>
+  import {
+    getCrt,
+    getSounds,
+    getThemePref,
+    setCrt,
+    setSounds,
+    type ThemePref,
+  } from "@/lib/settings";
+  import { setTheme, watchSystemTheme } from "@/lib/theme";
+
+  const THEME_ORDER: ThemePref[] = ["light", "dark", "system"];
+
+  function init() {
+    const root = document.querySelector<HTMLElement>("[data-settings]");
+    // The header is persisted, so this can run again after a navigation.
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = "true";
+
+    const button = root.querySelector<HTMLButtonElement>(
+      "[data-settings-button]",
+    )!;
+    const panel = root.querySelector<HTMLElement>("#settings-panel")!;
+    const slider = root.querySelector<HTMLInputElement>("[data-crt-slider]")!;
+    const valueOut = root.querySelector<HTMLOutputElement>("[data-crt-value]")!;
+    const soundsSwitch = root.querySelector<HTMLButtonElement>(
+      "[data-sounds-switch]",
+    )!;
+    const themeButtons = [
+      ...root.querySelectorAll<HTMLButtonElement>("[data-theme-option]"),
+    ];
+
+    // ─── Show the saved settings ──────────────────────────────────────────
+    function showCrt(percent: number) {
+      slider.value = String(percent);
+      valueOut.textContent = String(percent);
+      slider.setAttribute("aria-valuetext", `${percent} percent`);
+      slider.parentElement?.style.setProperty("--fill", `${percent}%`);
+    }
+    function showSounds(on: boolean) {
+      soundsSwitch.setAttribute("aria-checked", String(on));
+    }
+    function showTheme(pref: ThemePref) {
+      for (const option of themeButtons) {
+        const selected = option.dataset.themeOption === pref;
+        option.setAttribute("aria-checked", String(selected));
+        // Only the selected option is a tab stop; arrow keys move within it.
+        option.tabIndex = selected ? 0 : -1;
+      }
+    }
+    showCrt(getCrt());
+    showSounds(getSounds());
+    showTheme(getThemePref());
+    watchSystemTheme();
+
+    // ─── Open and close ───────────────────────────────────────────────────
+    function open() {
+      panel.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+    }
+    function close(restoreFocus = false) {
+      panel.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+      if (restoreFocus) button.focus();
+    }
+    button.addEventListener("click", () => (panel.hidden ? open() : close()));
+
+    // Esc closes the popover. preventDefault() marks the key as handled so
+    // shortcuts.ts doesn't also treat it as "Back" (capture phase, so this runs
+    // first).
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape" || panel.hidden) return;
+        event.preventDefault();
+        close(true);
+      },
+      true,
+    );
+    // Clicking anywhere outside closes it...
+    document.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (!panel.hidden && !root.contains(event.target as Node)) close();
+      },
+      true,
+    );
+    // ...and so does tabbing out of it.
+    root.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (!panel.hidden && next && !root.contains(next)) close();
+    });
+    // A new page starts with the popover closed.
+    document.addEventListener("astro:page-load", () => {
+      if (!panel.hidden) close();
+    });
+
+    // ─── Change settings ──────────────────────────────────────────────────
+    slider.addEventListener("input", () => {
+      const percent = Number(slider.value);
+      showCrt(percent);
+      setCrt(percent);
+    });
+    soundsSwitch.addEventListener("click", () => {
+      const on = soundsSwitch.getAttribute("aria-checked") !== "true";
+      showSounds(on);
+      setSounds(on);
+    });
+    function chooseTheme(pref: ThemePref) {
+      showTheme(pref);
+      setTheme(pref);
+    }
+    for (const option of themeButtons) {
+      option.addEventListener("click", () =>
+        chooseTheme(option.dataset.themeOption as ThemePref),
+      );
+      // Arrow keys move through the three options, like a native radio group.
+      option.addEventListener("keydown", (event) => {
+        const step =
+          event.key === "ArrowRight" || event.key === "ArrowDown"
+            ? 1
+            : event.key === "ArrowLeft" || event.key === "ArrowUp"
+              ? -1
+              : 0;
+        if (!step) return;
+        event.preventDefault();
+        event.stopPropagation(); // shortcuts.ts also uses the arrow keys
+        const current = THEME_ORDER.indexOf(
+          option.dataset.themeOption as ThemePref,
+        );
+        const next =
+          THEME_ORDER[
+            (current + step + THEME_ORDER.length) % THEME_ORDER.length
+          ];
+        chooseTheme(next);
+        themeButtons.find((b) => b.dataset.themeOption === next)?.focus();
+      });
+    }
+  }
+
+  document.addEventListener("astro:page-load", init);
+  if (document.readyState !== "loading") init();
+</script>

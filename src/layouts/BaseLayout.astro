@@ -6,6 +6,7 @@ import SpeedInsights from "@vercel/speed-insights/astro";
 import Analytics from "@vercel/analytics/astro";
 import { ClientRouter } from "astro:transitions";
 import TopNav from "@/layouts/TopNav.astro";
+import CrtOverlay from "@/components/settings/CrtOverlay.astro";
 import BottomNav from "@/layouts/BottomNav.astro";
 import type { NavAction } from "@/layouts/BottomNav.astro";
 // Font files, imported as URLs so the preload links below point at the same
@@ -60,22 +61,44 @@ const fixedBottomNav = hasBottomNav && !inlineBottomNav;
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Applies the dark theme before first paint so there's no flash of the
-         wrong theme. Runs unhydrated/unbundled via is:inline, in document
-         order, ahead of any stylesheet. Defaults to dark unless the visitor
-         has explicitly chosen light before. -->
+    <!-- Applies the saved theme (dark / light / system) and CRT strength before
+         first paint so there's no flash of the wrong theme. Runs
+         unhydrated/unbundled via is:inline, in document order, ahead of any
+         stylesheet. Defaults to dark unless the visitor chose light or system. -->
     <script is:inline>
       (function () {
-        function applyTheme() {
-          var stored = localStorage.getItem("theme");
-          var isDark = stored !== "light";
-          document.documentElement.classList.toggle("dark", isDark);
+        var root = document.documentElement;
+        function read(key, fallback) {
+          try {
+            var value = localStorage.getItem(key);
+            return value === null ? fallback : value;
+          } catch (e) {
+            return fallback;
+          }
         }
-        applyTheme();
+        // Applies the saved theme and CRT strength. The same keys and defaults
+        // as src/lib/settings.ts (theme: dark, crt-strength: 50), which handles
+        // changing them later.
+        function applySettings() {
+          var theme = read("theme", "dark");
+          var isDark =
+            theme === "system"
+              ? window.matchMedia("(prefers-color-scheme: dark)").matches
+              : theme !== "light";
+          root.classList.toggle("dark", isDark);
+
+          var crt = parseInt(read("crt-strength", "50"), 10);
+          if (isNaN(crt)) crt = 50;
+          crt = Math.min(100, Math.max(0, crt));
+          root.style.setProperty("--crt", String(crt / 100));
+          root.toggleAttribute("data-crt", crt > 0);
+        }
+        applySettings();
         // With client-side navigation, Astro swaps <html> attributes from the
-        // incoming page (which has no .dark class), so re-apply the theme
-        // after every swap or the page would flash light.
-        document.addEventListener("astro:after-swap", applyTheme);
+        // incoming page (which has no .dark class, --crt or data-crt), so
+        // re-apply after every swap or the page would flash light and lose
+        // the CRT effect.
+        document.addEventListener("astro:after-swap", applySettings);
       })();
     </script>
     <!-- Client-side navigation (view transitions): page changes swap the DOM
@@ -122,6 +145,7 @@ const fixedBottomNav = hasBottomNav && !inlineBottomNav;
     ]}
   >
     {hideTopNav ? null : <TopNav />}
+    <CrtOverlay />
     <div class="flex-1">
       <slot />
       {inlineBottomNav ? <BottomNav actions={actions} inline /> : null}
