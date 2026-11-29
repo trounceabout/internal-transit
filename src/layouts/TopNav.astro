@@ -255,6 +255,12 @@ const navItems = [
       window.innerHeight + window.scrollY >=
       document.documentElement.scrollHeight - 4;
     barHidden = false;
+    // A scroll check can run between the page swap and this event and mark the
+    // new page's bar hidden; start it visible again so it matches the state
+    // above (otherwise the cached state and the DOM disagree and it stays hidden).
+    document
+      .querySelectorAll<HTMLElement>(".bottom-nav")
+      .forEach((bar) => bar.removeAttribute("data-hidden"));
   });
 
   // ─── Active nav item ─────────────────────────────────────────────────────

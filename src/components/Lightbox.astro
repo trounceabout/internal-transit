@@ -272,6 +272,10 @@ import ActionButton from "@/components/ActionButton.astro";
       opening = false;
     }
     if (!built) return;
+    // A full-size image can take a while to load. If the page was replaced in
+    // the meantime (a client-side navigation), this dialog is gone: don't
+    // carry on and lock scrolling on the page that replaced it.
+    if (!dialog.isConnected) return;
 
     mediaBox.replaceChildren(built.el);
     mediaBox.style.width = `${built.width}px`;
@@ -386,11 +390,16 @@ import ActionButton from "@/components/ActionButton.astro";
   if (document.readyState !== "loading") bind();
 
   // Capture phase, so Esc closes the dialog before anything else can swallow it.
+  // preventDefault() marks the key as handled: shortcuts.ts ignores a keydown
+  // that is already defaultPrevented. Without it, a close that finishes at once
+  // (reduced motion) leaves the dialog marked closed by the time shortcuts.ts
+  // runs, and the same Esc press would also trigger the page's "Back" action.
   document.addEventListener(
     "keydown",
     (e) => {
       if (e.key !== "Escape") return;
       if (!backdrop?.classList.contains("is-open")) return;
+      e.preventDefault();
       closeLightbox();
     },
     true,

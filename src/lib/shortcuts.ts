@@ -28,9 +28,12 @@ function isTypingTarget(el: EventTarget | null): boolean {
   );
 }
 
+// Links, buttons, and anything acting as a button (role="button", such as the
+// lightbox's image and loop triggers). All of them handle Enter themselves.
 function isInteractiveTarget(el: EventTarget | null): boolean {
   return (
-    el instanceof HTMLElement && (el.tagName === "A" || el.tagName === "BUTTON")
+    el instanceof HTMLElement &&
+    el.closest('a, button, [role="button"]') !== null
   );
 }
 
@@ -74,10 +77,23 @@ function isInView(el: HTMLElement): boolean {
 
 // True when nothing in particular has keyboard focus (focus is on the page
 // itself), as opposed to sitting on a link, button or field.
+//
+// Focus left over on a persisted element (the header, the Projects icon bar)
+// by a MOUSE click doesn't count: clicking such a link focuses it, Astro keeps
+// that focus through the page swap, and it would otherwise stop the new page's
+// default action from being focused. Keyboard focus (:focus-visible) does count.
 function nothingFocused(): boolean {
   const active = document.activeElement;
+  if (
+    !active ||
+    active === document.body ||
+    active === document.documentElement
+  ) {
+    return true;
+  }
   return (
-    !active || active === document.body || active === document.documentElement
+    active.closest("[data-astro-transition-persist]") !== null &&
+    !active.matches(":focus-visible")
   );
 }
 
