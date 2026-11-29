@@ -31,7 +31,7 @@ export default function UndercurrentSandbox() {
           "color-mix(in oklch, var(--uc-demo-active-border-main) 50%, transparent)",
       }}
     >
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-center gap-4">
         {VARIANTS.map((option) => {
           const isActive = option.value === variant;
           return (

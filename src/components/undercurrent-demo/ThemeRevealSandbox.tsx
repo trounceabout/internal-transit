@@ -188,7 +188,7 @@ export default function ThemeRevealSandbox() {
   return (
     <div
       ref={frameRef}
-      className="uc-demo relative mt-10 w-full overflow-hidden rounded-lg border select-none"
+      className="uc-demo relative mt-10 w-full overflow-hidden rounded-lg border select-none max-sm:-mx-6 max-sm:w-auto max-sm:rounded-none max-sm:border-x-0"
       style={{ borderColor: "oklch(35.9% 0.0137 286deg)" }}
     >
       {/* Light copy sits underneath, unclipped — always fully rendered. The
@@ -198,7 +198,7 @@ export default function ThemeRevealSandbox() {
           visual boundary, matching the Figma reference, rather than sitting
           centered with even breathing room on all sides. */}
       <div
-        className="uc-demo light w-full pt-10 pr-10 pl-10"
+        className="uc-demo light w-full pt-10 pr-10 pl-10 max-sm:px-0"
         data-uc-variant="danger"
       >
         <MockErrorUI />
@@ -210,7 +210,7 @@ export default function ThemeRevealSandbox() {
           React's render cycle entirely (the standard reason motion values
           exist, per motion/react's own docs). */}
       <motion.div
-        className="uc-demo dark absolute inset-0 z-10 w-full pt-10 pr-10 pl-10"
+        className="uc-demo dark absolute inset-0 z-10 w-full pt-10 pr-10 pl-10 max-sm:px-0"
         data-uc-variant="danger"
         style={{ clipPath }}
       >

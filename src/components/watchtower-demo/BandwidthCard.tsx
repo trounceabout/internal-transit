@@ -61,7 +61,7 @@ export default function BandwidthCard() {
 
   return (
     <WtCard title="Bandwidth">
-      <div className="flex flex-wrap items-start gap-[var(--wt-demo-space-300)] p-[var(--wt-demo-space-200)]">
+      <div className="flex flex-wrap items-start gap-[var(--wt-demo-space-200)] p-[var(--wt-demo-space-200)]">
         <StatHighlight
           label="Incoming"
           iconColor="var(--wt-demo-chart-bandwidth-incoming)"

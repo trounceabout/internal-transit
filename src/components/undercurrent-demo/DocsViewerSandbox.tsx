@@ -55,14 +55,14 @@ export default function DocsViewerSandbox() {
 
   return (
     <div
-      className="uc-demo relative mt-10 h-145 w-full overflow-hidden rounded-lg border"
+      className="uc-demo relative mt-10 h-145 w-full overflow-hidden rounded-lg border max-sm:-mx-6 max-sm:w-auto max-sm:rounded-none max-sm:border-x-0"
       style={{ borderColor: "oklch(35.9% 0.0137 286deg)" }}
     >
-      <div className="flex h-full flex-col pt-10 pr-10 pl-10">
+      <div className="flex h-full flex-col pt-10 pr-10 pl-10 max-sm:px-0">
         <Tabs.Root
           value={activeTab}
           onValueChange={(value) => setActiveTab(value as DocsTabId)}
-          className="flex min-h-0 flex-1 flex-col rounded-t-lg border border-b-0"
+          className="flex min-h-0 flex-1 flex-col rounded-t-lg border border-b-0 max-sm:rounded-t-none max-sm:border-x-0"
           style={{
             backgroundColor: "var(--uc-demo-neutral-bg-main)",
             borderColor: "var(--uc-demo-neutral-border-weak)",
