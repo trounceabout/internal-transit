@@ -1,0 +1,7 @@
+With it turned down to 0, the mouse events work properly but there's still a lag when switching project previews
+
+The lag persists throughout, but the mouse event problems go away when I run the crt-grade command
+
+---
+
+It looks like there's also a lag in chromium. And the icons get cut off when hovered on smaller displays
