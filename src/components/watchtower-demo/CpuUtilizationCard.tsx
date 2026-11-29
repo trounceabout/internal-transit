@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -27,8 +27,11 @@ export default function CpuUtilizationCard() {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const midpoint = Math.floor(cpuData.length / 2);
-  const prevData = cpuData.slice(0, midpoint);
-  const graphData = cpuData.slice(midpoint);
+  // The data is fixed, so derive it once. A new array on every render (which
+  // every hover causes) makes Recharts treat the series as changed and rebuild
+  // and re-animate it, which is what made hovering the chart feel jittery.
+  const prevData = useMemo(() => cpuData.slice(0, midpoint), [midpoint]);
+  const graphData = useMemo(() => cpuData.slice(midpoint), [midpoint]);
 
   const currentAvg = avg(graphData, "cpu");
   const prevAvg = avg(prevData, "cpu");

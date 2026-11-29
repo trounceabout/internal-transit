@@ -50,19 +50,22 @@ import PillButton from "@/components/case-study/PillButton.astro";
   /* visibility: hidden while closed takes the (invisible) Close button out of
      the Tab order, so keyboard users can't land on something they can't see.
      It flips after the 500ms fade-out finishes (the 0s/500ms transition), and
-     immediately when opening. */
+     immediately when opening.
+
+     The blur is a constant 8px and only the opacity fades. Transitioning
+     backdrop-filter itself re-blurs the whole page behind the dialog on every
+     frame, which is one of the most expensive things a browser can animate; the
+     blur fading in and out with the backdrop's opacity looks the same. */
   .lightbox-backdrop {
     background-color: var(--lightbox-backdrop);
     display: flex;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    backdrop-filter: blur(0);
-    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     transition:
       opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
-      backdrop-filter 500ms cubic-bezier(0.22, 1, 0.36, 1),
-      -webkit-backdrop-filter 500ms cubic-bezier(0.22, 1, 0.36, 1),
       visibility 0s linear 500ms;
   }
 
@@ -70,12 +73,8 @@ import PillButton from "@/components/case-study/PillButton.astro";
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    backdrop-filter: blur(calc(16px / 2));
-    -webkit-backdrop-filter: blur(calc(16px / 2));
     transition:
       opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
-      backdrop-filter 500ms cubic-bezier(0.22, 1, 0.36, 1),
-      -webkit-backdrop-filter 500ms cubic-bezier(0.22, 1, 0.36, 1),
       visibility 0s;
   }
 

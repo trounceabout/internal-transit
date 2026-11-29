@@ -37,7 +37,10 @@ export default function UndercurrentSandbox() {
           return (
             <motion.button
               key={option.value}
-              layout
+              // Animate only the button's position as its neighbours resize.
+              // Plain `layout` also animates its size with a scale transform,
+              // which stretches the label and corners mid-transition.
+              layout="position"
               type="button"
               onClick={() => setVariant(option.value)}
               className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 font-mono text-sm tracking-[-0.14px] transition-colors"
@@ -50,7 +53,6 @@ export default function UndercurrentSandbox() {
               <AnimatePresence initial={false}>
                 {isActive && (
                   <motion.span
-                    layout
                     className="inline-flex"
                     initial={
                       shouldReduceMotion

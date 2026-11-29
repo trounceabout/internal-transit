@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -25,15 +25,22 @@ export default function BandwidthCard() {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const midpoint = Math.floor(bandwidthData.length / 2);
-  const prevData = bandwidthData.slice(0, midpoint);
-  const graphData = bandwidthData.slice(midpoint);
+  // The data is fixed, so derive it once. A new array on every render (which
+  // every hover causes) makes Recharts treat the series as changed and rebuild
+  // and re-animate it, which is what made hovering the chart feel jittery.
+  const prevData = useMemo(() => bandwidthData.slice(0, midpoint), [midpoint]);
+  const graphData = useMemo(() => bandwidthData.slice(midpoint), [midpoint]);
 
-  const chartData = graphData.reduce<typeof graphData>((acc, point) => {
-    const previousCumulative = acc.at(-1)?.totalCumulative ?? 0;
-    const totalCumulative =
-      previousCumulative + (point.incoming ?? 0) + (point.outgoing ?? 0);
-    return [...acc, { ...point, totalCumulative }];
-  }, []);
+  const chartData = useMemo(
+    () =>
+      graphData.reduce<typeof graphData>((acc, point) => {
+        const previousCumulative = acc.at(-1)?.totalCumulative ?? 0;
+        const totalCumulative =
+          previousCumulative + (point.incoming ?? 0) + (point.outgoing ?? 0);
+        return [...acc, { ...point, totalCumulative }];
+      }, []),
+    [graphData],
+  );
 
   const isHovering = activeIndex !== null;
   const avgIncoming = avg(graphData, "incoming");
