@@ -42,8 +42,8 @@ const marker = { [navAttr]: "" };
 <style>
   .mobile-bar {
     position: sticky;
-    /* Sits just under the sticky header (h-20 = 5rem)... */
-    top: 4.25rem;
+    /* The header is no longer sticky, so the bar pins to the top edge. */
+    top: 0;
     z-index: 40;
     display: flex;
     gap: 0.5rem;
@@ -60,7 +60,6 @@ const marker = { [navAttr]: "" };
       var(--portfolio-bg) 70%,
       transparent
     );
-    transition: top 0.3s ease-out;
   }
   /* From the lg breakpoint up the side nav takes over. This lives here, not in a
      Tailwind `lg:hidden` class: this component's own unlayered `display: flex`
@@ -76,11 +75,6 @@ const marker = { [navAttr]: "" };
   .mobile-bar::-webkit-scrollbar {
     display: none;
   }
-  /* ...and slides up to the top edge when the header hides on scroll down. */
-  :global(html:has(.top-nav[data-hidden])) .mobile-bar {
-    top: 0;
-  }
-
   .mobile-chip {
     flex-shrink: 0;
     border-radius: 9999px;

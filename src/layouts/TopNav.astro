@@ -3,8 +3,11 @@
 //
 // Left:  Projects / About. The current section is bold + ink-colored and gets
 //        aria-current="page".
-// Right: a live local date + time, links to GitHub, Discord and LinkedIn, and
-//        the theme toggle (moon in dark mode, sun in light mode) at the far end.
+// Right: links to GitHub, Discord and LinkedIn, the theme toggle (moon in dark
+//        mode, sun in light mode), and a live local date + time at the far end.
+//        Each icon has a CSS tooltip (see "Tooltips" in global.css).
+//
+// The header is a normal block at the top of the page: it is NOT sticky.
 //
 // The <header> below has `transition:persist`, so its DOM survives
 // client-side navigations (no flicker, the clock keeps ticking). Because the
@@ -29,14 +32,22 @@ const navItems = [
 <header
   transition:persist="top-nav"
   style="max-width: calc(var(--page-max) + 3rem);"
-  class="top-nav sticky top-0 z-50 mx-auto h-20 w-full px-6 pt-[var(--nav-top)]"
+  class="top-nav relative z-50 mx-auto h-20 w-full px-6 pt-[var(--nav-top)]"
 >
   <!-- The inner row is inset by the page gutter (see "Page grid" in global.css),
        so the nav starts at the same x as the page content, as in Figma. -->
   <div
     class="flex h-6 items-center justify-between gap-4 lg:pl-[var(--page-gutter)]"
   >
-    <nav aria-label="Primary" class="flex items-center gap-6">
+    <!-- The two groups have view-transition-names so the browser slides them
+         from their old position to their new one when a client-side
+         navigation changes the page grid (e.g. Projects → a case study).
+         Without a name, a persisted element would just jump. -->
+    <nav
+      aria-label="Primary"
+      style="view-transition-name: top-nav-links;"
+      class="flex items-center gap-6"
+    >
       {
         navItems.map(({ id, label, href, Icon }) => (
           <a
@@ -52,53 +63,42 @@ const navItems = [
       }
     </nav>
 
-    <!-- Date/time, social links, then the theme toggle at the far right. -->
-    <div class="flex items-center gap-4">
-      <!-- Filled in by the script below. min-w reserves the width so the
-           icons next to it don't shift when the text first appears. Hidden on
-           phones, where there isn't room for it beside the icons. -->
-      <time
-        data-clock
-        class="font-plex-sans text-portfolio-muted hidden min-w-[4.625rem] text-xs tabular-nums sm:block"
-      ></time>
+    <!-- Social links, the theme toggle, then the date/time at the far right,
+         all 8px apart (gap-2). -->
+    <div
+      style="view-transition-name: top-nav-actions;"
+      class="flex items-center gap-2"
+    >
       <SocialLinks class="gap-2" />
+      <!-- The tooltip text comes from the .theme-toggle rules in global.css
+           (it flips with the theme, so no JS is needed to keep it in sync). -->
       <button
         type="button"
         data-theme-toggle
+        data-tooltip
+        data-tooltip-align="end"
         aria-label="Toggle light and dark theme"
         class="theme-toggle bg-portfolio-keycap text-portfolio-ink flex size-6 cursor-pointer items-center justify-center rounded-sm"
       >
         <MoonStar width={16} height={16} className="hidden dark:block" />
         <Sun width={16} height={16} className="block dark:hidden" />
       </button>
+      <!-- Filled in by the script below. min-w reserves the width so the
+           icons next to it don't shift when the text first appears; text-right
+           keeps its right edge flush with the page edge as the digits change.
+           Hidden on phones, where there isn't room for it beside the icons. -->
+      <time
+        data-clock
+        class="font-plex-sans text-portfolio-muted hidden min-w-[4.625rem] text-right text-xs tabular-nums sm:block"
+      ></time>
     </div>
   </div>
 </header>
 
 <style>
-  /* Sticky header that slides away while reading down the page and returns as
-     soon as you scroll back up (script below toggles data-hidden). The soft
-     fade behind it keeps page content from colliding with the nav items. */
-  .top-nav {
-    transition: transform 0.3s ease-out;
-  }
-  /* Only painted once the page has scrolled, so at the very top the header
-     sits directly on the page's own background with no visible band. */
-  .top-nav[data-scrolled] {
-    background-image: linear-gradient(
-      to bottom,
-      var(--portfolio-bg) 55%,
-      transparent
-    );
-  }
-  .top-nav[data-hidden] {
-    transform: translateY(-100%);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .top-nav {
-      transition: none;
-    }
-  }
+  /* The header is not sticky: it just sits at the top of the page and scrolls
+     away with the content. (`relative` + z-50 in the markup keeps it above the
+     case-study hero, which is pulled up underneath it.) */
 
   /* Current page: bold + full ink color. Everything else stays muted. */
   .top-nav-item[aria-current="page"] {
@@ -165,27 +165,21 @@ const navItems = [
   // (empty) <time> element instead of keeping the persisted one.
   document.addEventListener("astro:page-load", renderClock);
 
-  // ─── Hide on scroll down, show on scroll up ──────────────────────────────
-  // Both bars (this header and the fixed bottom action bar) are visible on
-  // load, slide away while reading down the page, and return as soon as you
-  // scroll back up (Figma: "Nav on initial load and on scroll up"). Only starts
-  // hiding once you're past the top of the page, and ignores tiny scroll
-  // jitters (< 6px) so it doesn't flicker.
+  // ─── Hide the bottom bar on scroll down, show on scroll up ───────────────
+  // The header no longer moves (it's a normal, non-sticky element), but the
+  // fixed bottom action bar still slides away while reading down the page and
+  // returns as soon as you scroll back up. Only starts hiding once you're past
+  // the top, and ignores tiny scroll jitters (< 6px) so it doesn't flicker.
   let lastY = window.scrollY;
   window.addEventListener(
     "scroll",
     () => {
-      const header = document.querySelector<HTMLElement>(".top-nav");
-      if (!header) return;
-      const bars = [
-        header,
-        ...document.querySelectorAll<HTMLElement>(".bottom-nav"),
-      ];
       const y = window.scrollY;
-      header.toggleAttribute("data-scrolled", y > 8);
       if (Math.abs(y - lastY) < 6) return;
       const hide = y > lastY && y > 120;
-      bars.forEach((bar) => bar.toggleAttribute("data-hidden", hide));
+      document
+        .querySelectorAll<HTMLElement>(".bottom-nav")
+        .forEach((bar) => bar.toggleAttribute("data-hidden", hide));
       lastY = y;
     },
     { passive: true },
