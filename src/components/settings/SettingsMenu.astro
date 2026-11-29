@@ -35,14 +35,14 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     aria-label="Settings"
     hidden
   >
-    <div class="settings-row">
-      <div class="settings-head">
+    <section class="settings-section settings-section--slider">
+      <div class="settings-label-row">
         <label id="settings-crt-label" for="settings-crt">CRT effect</label>
         <output for="settings-crt" data-crt-value class="settings-value"
           >50</output
         >
       </div>
-      <div class="settings-slider">
+      <div class="settings-slider" data-crt-track>
         <input
           id="settings-crt"
           data-crt-slider
@@ -53,9 +53,9 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
           value="50"
         />
       </div>
-    </div>
+    </section>
 
-    <div class="settings-row settings-row--inline">
+    <section class="settings-section settings-section--switch">
       <span id="settings-sounds-label">Button sounds</span>
       <button
         type="button"
@@ -68,9 +68,9 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
       >
         <span class="settings-switch-knob"></span>
       </button>
-    </div>
+    </section>
 
-    <div class="settings-row">
+    <section class="settings-section settings-section--theme">
       <span id="settings-theme-label">Theme</span>
       <div
         role="radiogroup"
@@ -111,7 +111,7 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
           <span>System</span>
         </button>
       </div>
-    </div>
+    </section>
   </div>
 </div>
 
@@ -131,29 +131,46 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     display: none;
   }
 
-  /* The panel: themed surface, hairline border, the shared elevation shadow.
+  /* Sized and styled from Figma's Popover (node 105:4900): 264px wide with 16px
+     padding, 8px corners, no border, IBM Plex Mono 14px. Colours come from the
+     theme tokens (in the dark theme they resolve to the Figma values: #1a1a1d
+     surface, #fff9f2 text, #bbb muted, #353535 dividers, #40c6b0 accent).
      [hidden] has to be restated because this unlayered display rule would
      otherwise beat the browser's own hidden styling. */
   .settings-panel {
+    /* Dividers and the Theme rail: ink at 12% over the surface (#353535). */
+    --settings-line: color-mix(
+      in srgb,
+      var(--portfolio-ink) 12%,
+      var(--portfolio-bg)
+    );
     position: absolute;
     top: calc(100% + 12px);
     right: 0;
     z-index: 70;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    width: min(278px, calc(100vw - 2rem));
-    border: 1px solid color-mix(in srgb, var(--portfolio-ink) 12%, transparent);
-    border-radius: 12px;
-    background-color: color-mix(
-      in srgb,
-      var(--portfolio-ink) 7%,
-      var(--portfolio-bg)
-    );
+    width: min(264px, calc(100vw - 2rem));
+    padding: 16px;
+    border-radius: 8px;
+    background-color: var(--portfolio-bg);
     box-shadow: var(--media-frame-shadow);
     font-family: var(--font-mono);
     font-size: 14px;
-    line-height: 20px;
+    line-height: normal;
     color: var(--portfolio-ink);
+  }
+  /* Figma's dark elevation: a four-part drop shadow plus a hairline highlight
+     along the inside edge. */
+  :global(.dark) .settings-panel {
+    box-shadow:
+      0px 4px 3.5px 0px rgba(0, 0, 0, 0.85),
+      0px 1px 1px 0px rgba(0, 0, 0, 0.5),
+      0px 0px 0.25px 0px rgba(0, 0, 0, 0.25),
+      0px 2px 2px 0px rgba(0, 0, 0, 0.15),
+      inset 0px 0.5px 0px 0px rgba(255, 255, 255, 0.1),
+      inset 0px 0px 0.5px 0px rgba(255, 255, 255, 0.3);
   }
   .settings-panel[hidden] {
     display: none;
@@ -170,24 +187,30 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     }
   }
 
-  .settings-row {
+  /* ─── Sections ───────────────────────────────────────────────────────── */
+  .settings-section--slider {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--settings-line);
   }
-  .settings-row + .settings-row {
-    border-top: 1px solid
-      color-mix(in srgb, var(--portfolio-ink) 10%, transparent);
-  }
-  .settings-row--inline {
-    flex-direction: row;
+  .settings-section--switch {
+    display: flex;
     align-items: center;
     justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--settings-line);
   }
-  .settings-head {
+  .settings-section--theme {
     display: flex;
-    align-items: baseline;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+  }
+  .settings-label-row {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
   }
   .settings-value {
@@ -196,72 +219,95 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
   }
 
   /* ─── Slider ─────────────────────────────────────────────────────────── */
-  /* Eleven tick marks (0, 10 ... 100) behind a 2px track that is teal up to the
-     thumb. --fill (0-100%) is set from the script. */
+  /* Figma's slider is a 12px-tall groove: a 2px track 4px down, with eleven 1px
+     tick marks (0, 10 ... 100) 4px tall, one row 2px above the track and one 2px
+     below it. The part of the track up to the thumb is teal; the rest is cream
+     (ink, softened). The thumb is a 4px cream bar 15px tall with a 1px bar of the
+     surface colour on each side, centred on the track.
+
+     --ratio (0 to 1) is set from the script. The input is 6px wider than the
+     groove and pulled 3px left, so the thumb's centre travels exactly from the
+     first tick to the last (a native range input keeps the thumb inside its own
+     box, half a thumb in from each end). */
   .settings-slider {
-    --fill: 50%;
+    --ratio: 0.5;
+    --tick: color-mix(in srgb, var(--portfolio-muted) 50%, transparent);
+    --track: color-mix(in srgb, var(--portfolio-ink) 94%, var(--portfolio-bg));
     position: relative;
-    height: 20px;
-    border-right: 1px solid transparent;
+    height: 12px;
     background:
-      linear-gradient(
-          to right,
-          color-mix(in srgb, var(--portfolio-ink) 25%, transparent) 1px,
-          transparent 1px
-        )
-        0 50% / 10% 8px repeat-x,
-      linear-gradient(
-          to right,
-          color-mix(in srgb, var(--portfolio-ink) 25%, transparent),
-          color-mix(in srgb, var(--portfolio-ink) 25%, transparent)
-        )
-        0 50% / 100% 8px no-repeat;
-    background-blend-mode: normal;
+      linear-gradient(var(--portfolio-accent), var(--portfolio-accent)) 0 4px /
+        calc((100% - 1px) * var(--ratio)) 2px no-repeat,
+      linear-gradient(var(--track), var(--track)) 0 4px / 100% 2px no-repeat;
+    border-radius: 6px;
+  }
+  .settings-slider::before,
+  .settings-slider::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--tick) 0 1px,
+      transparent 1px calc((100% - 1px) / 10)
+    );
+    pointer-events: none;
+  }
+  .settings-slider::before {
+    top: -2px;
+  }
+  .settings-slider::after {
+    top: 8px;
   }
   .settings-slider input {
     appearance: none;
     -webkit-appearance: none;
+    position: absolute;
+    top: -2.5px;
+    left: -3px;
     display: block;
-    width: 100%;
-    height: 20px;
+    width: calc(100% + 6px);
+    height: 15px;
     margin: 0;
     background: transparent;
     cursor: pointer;
   }
   .settings-slider input::-webkit-slider-runnable-track {
-    height: 2px;
-    border-radius: 1px;
-    background: linear-gradient(
-      to right,
-      var(--portfolio-accent) var(--fill),
-      color-mix(in srgb, var(--portfolio-ink) 25%, transparent) var(--fill)
-    );
+    height: 15px;
+    background: transparent;
   }
   .settings-slider input::-moz-range-track {
-    height: 2px;
-    border-radius: 1px;
-    background: linear-gradient(
-      to right,
-      var(--portfolio-accent) var(--fill),
-      color-mix(in srgb, var(--portfolio-ink) 25%, transparent) var(--fill)
-    );
+    height: 15px;
+    background: transparent;
   }
   .settings-slider input::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 4px;
-    height: 16px;
-    margin-top: -7px;
+    width: 6px;
+    height: 15px;
     border: 0;
-    border-radius: 2px;
-    background: var(--portfolio-ink);
+    border-radius: 1px;
+    background: linear-gradient(
+      90deg,
+      var(--portfolio-bg) 0 1px,
+      var(--portfolio-ink) 1px 5px,
+      var(--portfolio-bg) 5px 6px
+    );
   }
   .settings-slider input::-moz-range-thumb {
-    width: 4px;
-    height: 16px;
+    box-sizing: border-box;
+    width: 6px;
+    height: 15px;
     border: 0;
-    border-radius: 2px;
-    background: var(--portfolio-ink);
+    border-radius: 1px;
+    background: linear-gradient(
+      90deg,
+      var(--portfolio-bg) 0 1px,
+      var(--portfolio-ink) 1px 5px,
+      var(--portfolio-bg) 5px 6px
+    );
   }
   .settings-slider input:focus {
     outline: none;
@@ -276,14 +322,16 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
   }
 
   /* ─── Switch ─────────────────────────────────────────────────────────── */
+  /* 40x28 with 4px padding around a 12x20 knob (Figma). */
   .settings-switch {
     position: relative;
     flex-shrink: 0;
     width: 40px;
-    height: 24px;
+    height: 28px;
+    padding: 4px;
     border: 0;
-    border-radius: 6px;
-    background-color: var(--portfolio-keycap);
+    border-radius: 4px;
+    background-color: var(--settings-line);
     cursor: pointer;
     transition: background-color 0.15s ease-out;
   }
@@ -291,51 +339,50 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     background-color: var(--portfolio-accent);
   }
   .settings-switch-knob {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
+    display: block;
+    width: 12px;
+    height: 20px;
+    border-radius: 2px;
     background-color: #fff9f2;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+    box-shadow:
+      0px 1px 2px 0px rgba(0, 0, 0, 0.35),
+      0px 1px 2px 0px rgba(0, 0, 0, 0.2);
     transition: transform 0.15s ease-out;
   }
   .settings-switch[aria-checked="true"] .settings-switch-knob {
-    transform: translateX(16px);
+    transform: translateX(24px);
   }
 
   /* ─── Theme: segmented control ───────────────────────────────────────── */
+  /* A 26px rail with no padding: three equal options 6px apart; the selected one
+     is a cream block with a small shadow. */
   .settings-segments {
     display: flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 8px;
-    background-color: var(--portfolio-keycap);
+    gap: 6px;
+    border-radius: 4px;
+    background-color: var(--settings-line);
   }
   .settings-segment {
     display: flex;
-    flex: 1;
+    flex: 1 0 0;
+    min-width: 1px;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 28px;
+    padding: 4px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 4px;
     background: transparent;
-    color: var(--portfolio-muted);
+    color: var(--portfolio-ink);
     font: inherit;
     cursor: pointer;
-    transition:
-      background-color 0.15s ease-out,
-      color 0.15s ease-out;
   }
   .settings-segment[aria-checked="true"] {
     background-color: var(--portfolio-ink);
     color: var(--portfolio-bg);
-  }
-  .settings-segment:not([aria-checked="true"]):hover {
-    color: var(--portfolio-ink);
+    box-shadow:
+      0px 1px 1px 0px rgba(0, 0, 0, 0.35),
+      0px 1px 1px 0px rgba(0, 0, 0, 0.2);
   }
   .settings-button:focus-visible,
   .settings-switch:focus-visible,
@@ -382,7 +429,7 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
       slider.value = String(percent);
       valueOut.textContent = String(percent);
       slider.setAttribute("aria-valuetext", `${percent} percent`);
-      slider.parentElement?.style.setProperty("--fill", `${percent}%`);
+      slider.parentElement?.style.setProperty("--ratio", String(percent / 100));
     }
     function showSounds(on: boolean) {
       soundsSwitch.setAttribute("aria-checked", String(on));
@@ -424,14 +471,15 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
       },
       true,
     );
-    // Clicking anywhere outside closes it...
-    document.addEventListener(
-      "pointerdown",
-      (event) => {
-        if (!panel.hidden && !root.contains(event.target as Node)) close();
-      },
-      true,
-    );
+    // Clicking anywhere outside closes it. Listened for as pointerdown, mousedown
+    // and click (capture phase, so nothing on the page can swallow it): whichever
+    // arrives first closes it, and the rest find it already closed.
+    const closeOnOutside = (event: Event) => {
+      if (!panel.hidden && !root.contains(event.target as Node)) close();
+    };
+    for (const type of ["pointerdown", "mousedown", "click"]) {
+      document.addEventListener(type, closeOnOutside, true);
+    }
     // ...and so does tabbing out of it.
     root.addEventListener("focusout", (event) => {
       const next = event.relatedTarget as Node | null;

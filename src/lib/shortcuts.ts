@@ -212,7 +212,12 @@ export function initShortcuts() {
     if (!current) {
       if (!nothingFocused()) return;
       const target = buttonToRestore();
-      if (!target || !isInView(target)) return;
+      // Elsewhere an arrow key keeps scrolling the page when the button can't be
+      // seen. On the Projects page the actions are the page's main controls and
+      // its bottom bar sits below the content, so in a short window it can be
+      // off-screen: bring the focus back anyway (without scrolling to it).
+      if (!target) return;
+      if (!isInView(target) && document.body.dataset.page !== "home") return;
       // Just restore the focus; the next press moves along the list.
       event.preventDefault();
       target.focus({ preventScroll: true });
@@ -234,9 +239,20 @@ export function initShortcuts() {
   // scrolling shift buttons under a mouse that is sitting still, and the
   // browser reports that as an enter, which used to steal focus from wherever
   // the visitor had just tabbed to.
+  //
+  // "Actual movement" is judged by comparing the pointer's position with its last
+  // one, not by the event's movementX/movementY: those aren't reliably non-zero
+  // in every browser (Safari), which would leave the buttons unable to take
+  // focus from hover at all.
+  let lastPointerX = Number.NaN;
+  let lastPointerY = Number.NaN;
   document.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse") return;
-    if (!event.movementX && !event.movementY) return;
+    const moved =
+      event.clientX !== lastPointerX || event.clientY !== lastPointerY;
+    lastPointerX = event.clientX;
+    lastPointerY = event.clientY;
+    if (!moved) return;
     const button = (event.target as HTMLElement | null)?.closest<HTMLElement>(
       ".action-button",
     );
