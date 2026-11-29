@@ -5,7 +5,7 @@
 //        aria-current="page".
 // Right: links to GitHub, Discord and LinkedIn, the theme toggle (moon in dark
 //        mode, sun in light mode), and a live local date + time at the far end.
-//        The nav row sits 41px from the top of the page on every page.
+//        The nav row sits 40px from the top of the page on every page.
 //        Each icon has a CSS tooltip (see "Tooltips" in global.css).
 //
 // The header is a normal block at the top of the page: it is NOT sticky.
@@ -86,7 +86,7 @@ const navItems = [
            beside the icons. -->
       <time
         data-clock
-        class="font-plex-sans text-portfolio-muted hidden min-w-[4.625rem] items-center justify-end gap-2 text-xs tabular-nums sm:flex"
+        class="font-plex-sans text-portfolio-muted hidden min-w-[6.25rem] items-center justify-end gap-2 text-xs tabular-nums sm:flex"
       >
         <span data-clock-date></span>
         <span data-clock-time></span>
@@ -135,15 +135,15 @@ const navItems = [
   });
 
   // ─── Live clock ──────────────────────────────────────────────────────────
-  // Local date and 24-hour time, shown as two parts: "Nov 24" and "11:37".
+  // Local date and 12-hour time, shown as two parts: "Nov 24" and "11:37 AM".
   const dateFormat = new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
   });
   const timeFormat = new Intl.DateTimeFormat("en-US", {
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    hour12: false,
+    hour12: true,
   });
 
   function renderClock() {

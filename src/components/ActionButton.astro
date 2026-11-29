@@ -121,9 +121,12 @@ const keyName = shortcut?.toLowerCase();
     }
     {
       detail && (
-        // The detail (a project name) is dropped on narrow screens, where the
-        // short label already has to fit three buttons in one row.
-        <span class="action-detail max-sm:hidden"> {detail}</span>
+        // The detail (a project name) eases out where there isn't room for it
+        // (see .action-detail below). The inner span carries the gap before it,
+        // so the whole thing collapses together.
+        <span class="action-detail">
+          <span class="action-detail-text">{detail}</span>
+        </span>
       )
     }
   </span>
@@ -186,17 +189,56 @@ const keyName = shortcut?.toLowerCase();
   }
   /* The project names ("Previous project Watchtower") make the case-study
      bottom bar about 830px wide, plus the 300px side-nav inset on every section
-     after the Overview. Drop them where that doesn't fit: below 840px at any
-     section, and from 1024 to 1139px once the side nav is showing. (Below 640px
-     the max-sm:hidden class on the element already hides them.) */
-  @media (min-width: 40rem) and (max-width: 52.4375rem) {
+     after the Overview. They collapse where that doesn't fit: below 840px at any
+     section, and from 1024 to 1139px once the side nav is showing.
+
+     "Collapse" is a width and opacity transition rather than display: none, so
+     the name eases out when the window crosses a breakpoint (or the section
+     changes) instead of snapping. overflow: hidden clips the text as the width
+     shrinks; the generous max-width only needs to exceed the longest name, and
+     visibility flips after the fade so a collapsed name is also hidden from
+     assistive technology. */
+  .action-detail {
+    display: inline-flex;
+    max-width: 16rem;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      max-width 0.3s ease,
+      opacity 0.25s ease,
+      visibility 0s;
+  }
+  .action-detail-text {
+    /* One mono character of space before the name, like the space it replaced. */
+    margin-left: 1ch;
+  }
+  @media (max-width: 52.4375rem) {
     .action-detail {
-      display: none;
+      max-width: 0;
+      opacity: 0;
+      visibility: hidden;
+      transition:
+        max-width 0.3s ease,
+        opacity 0.2s ease,
+        visibility 0s 0.3s;
     }
   }
   @media (min-width: 64rem) and (max-width: 71.1875rem) {
     :global(body[data-section]:not([data-section="overview"])) .action-detail {
-      display: none;
+      max-width: 0;
+      opacity: 0;
+      visibility: hidden;
+      transition:
+        max-width 0.3s ease,
+        opacity 0.2s ease,
+        visibility 0s 0.3s;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .action-detail {
+      transition: none;
     }
   }
 

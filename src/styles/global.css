@@ -198,9 +198,9 @@
 :root {
   --page-max: 1200px;
   --page-gutter: 0px;
-  /* Space above the nav row inside the 80px header. The nav sits 41px from the
+  /* Space above the nav row inside the 80px header. The nav sits 40px from the
      top of the page everywhere, matching the Projects page. */
-  --nav-top: 41px;
+  --nav-top: 40px;
 }
 @media (min-width: 64rem) {
   /* Home / Projects: 990px column, 176px gutter (152px label column + 24px gap). */
