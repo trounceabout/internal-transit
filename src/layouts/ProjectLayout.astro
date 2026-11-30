@@ -334,13 +334,14 @@ const actions: NavAction[] = [
     margin-top: 2rem;
   }
 
-  /* "The approach" gets the same left/right inset, matching "The problem"
-     above — vertical padding stays on the fixed --ping-section-gap for
-     the same reason. position: relative gives the ::after grid layer
-     below a containing block to size itself against. Unlike "The problem",
-     this section stays borderless/full-bleed on purpose — the border is
-     what marks Problem as the one "card" section, and adding one here
-     would blur that distinction. No overflow: hidden here (unlike the
+  /* "The approach" is the section that holds the approach text AND the three
+     numbered examples (it used to be two sections). Unlike the cards above it has
+     no side inset: its text runs the full column width (Figma), and the examples
+     hang off a thin vertical line (see .approach-rail below). Vertical padding
+     stays on the fixed --ping-section-gap. position: relative gives the ::after
+     grid layer below a containing block to size itself against. It stays
+     borderless/full-bleed on purpose — the border is what marks Problem as the
+     one "card" section, and adding one here would blur that distinction. No overflow: hidden here (unlike the
      original version of this rule) — the ::after grid layer below is
      deliberately wider than this section's own box (it bleeds 40px past
      the left/right edges), and clipping at the section boundary would
@@ -351,8 +352,6 @@ const actions: NavAction[] = [
     position: relative;
     padding-top: var(--ping-section-gap);
     padding-bottom: var(--ping-section-gap);
-    padding-left: var(--ping-card-padding);
-    padding-right: var(--ping-card-padding);
   }
 
   /* Decorative dot-grid background for "The approach". A single tiled
@@ -636,13 +635,37 @@ const actions: NavAction[] = [
     }
   }
 
-  /* ─── Deep dive: numbered feature blocks ───────────────────────────────── */
-  /* Each "From X to Y" block is a title row, its description, then the media
-     32px below; the numbers (01, 02, ...) come from a CSS counter. */
+  /* ─── Deep dive: the approach's numbered examples ─────────────────────── */
+  /* The three "From X to Y" examples sit on a thin vertical line (the project
+     color at 30%), inset 40px from it (24px on phones), 60px below the approach
+     text. Each example is its title row and description, then its media 32px
+     below (the numbers 01, 02, ... come from a CSS counter, reset on
+     .article-body below). Examples are 80px apart: 40px of padding on each side
+     of the join, none above the first or below the last. */
   .article-body {
     counter-reset: feature;
   }
-  .article-body :global(.ping-section:has(> .labeled-row) > * + *) {
+  .article-body :global(.ping-section--approach > .approach-rail) {
+    margin-top: 3.75rem; /* 60px */
+    padding-left: 1.5rem;
+    border-left: 1px solid
+      color-mix(in oklch, var(--icon-color) 30%, transparent);
+  }
+  @media (min-width: 40rem) {
+    .article-body :global(.ping-section--approach > .approach-rail) {
+      padding-left: 2.5rem; /* 40px */
+    }
+  }
+  .article-body :global(.approach-feature) {
+    padding-block: 2.5rem; /* 40px */
+  }
+  .article-body :global(.approach-feature:first-child) {
+    padding-top: 0;
+  }
+  .article-body :global(.approach-feature:last-child) {
+    padding-bottom: 0;
+  }
+  .article-body :global(.approach-feature > * + *) {
     margin-top: 2rem; /* 32px */
   }
 </style>
