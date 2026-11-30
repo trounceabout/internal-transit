@@ -78,6 +78,15 @@ Our "notifications" were actually built on top of a decade-old account activity 
 
 That left users asking themselves questions like what had happened? Is this still in progress? What is it related to? Do I need to do anything? And most importantly: **Where do I go next?**
 
+<BeforeAfter
+  before={{
+    src: "/projects/ping/solution-old.png",
+    alt: "The old account settings page, listing notifications in a plain table",
+    label: "Before",
+    caption: "Small, limited popover",
+  }}
+/>
+
 </section>
 
 <section id="solution" data-sub="solution" class="ping-section ping-section--solution">
@@ -95,21 +104,6 @@ I redesigned the experience as a full-page destination with two connected views,
 A year earlier, I had tried to modernize the experience by adapting it to that more standard notification pattern. That approach didn't hold up, because the real problem wasn't visual polish, it was the underlying product model.
 
 The system wasn't built around lightweight alerts. It was built around events and account activity. Once I stopped trying to force it into a conventional notification UI, the right direction became much clearer. Instead of designing a better popover, I designed around the structure the product already had.
-
-<BeforeAfter
-  before={{
-    src: "/projects/ping/solution-old.png",
-    alt: "The old account settings page, listing notifications in a plain table",
-    label: "Before",
-    caption: "Small, limited popover",
-  }}
-  after={{
-    src: "/projects/ping/solution-new.png",
-    alt: "The redesigned notifications inbox next to a full event detail view",
-    label: "After",
-    caption: "Inbox and event detail",
-  }}
-/>
 
 </section>
 

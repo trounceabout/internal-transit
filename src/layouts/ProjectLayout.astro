@@ -297,24 +297,41 @@ const actions: NavAction[] = [
     padding-top: 0;
   }
 
-  /* "The problem" gets a plain 1px stroke outline and its own left/right
-     inset (on top of the padding-top/-bottom every section already has
-     from the rule above) — the one section styled as a bordered card
-     rather than a plain full-bleed block. padding-top/-bottom here
-     re-declare --ping-section-gap (the FIXED token), not
-     --ping-card-padding (the responsive one) — using the responsive
-     variable for the vertical sides was the exact bug this replaced:
-     it made this section's vertical gap shrink along with its horizontal
-     inset on mobile, instead of staying fixed like every other section's. */
+  /* "The problem" and "The solution" are one stacked unit (Figma: a 900px column
+     of two cards). The problem card is an outlined box with its own inset (on top
+     of the padding-top/-bottom every section already has from the rule above);
+     the solution card sits directly under it, and its top corners overlap the
+     problem card's bottom by 12px.
+
+     That 12px is the corner radius. The problem card has no bottom edge of its
+     own (no bottom border, square bottom corners): its side borders just run 12px
+     down past the solution's top, so they stay visible in the little gap beside
+     the solution's rounded corners and then meet the solution's own side borders.
+     (Figma overlaps the cards by 24px with an opaque solution card hiding the
+     rest; stopping at 12px gives the same picture without needing the solution
+     to be opaque, which it can't be on a page with a gradient background.)
+
+     padding-top/-bottom re-declare --ping-section-gap (the FIXED token), not
+     --ping-card-padding (the responsive one), so the vertical gap stays fixed
+     on mobile. The bottom is 12px short of it because of the overlap, which
+     leaves the same gap (60px, less the 24px Figma overlaps) between the image
+     caption and the solution card's top. */
   .article-body :global(.ping-section--problem) {
     border: 1px solid var(--section-border-color);
-    border-radius: 0.75rem; /* 12px */
+    border-bottom: 0;
+    border-radius: 0.75rem 0.75rem 0 0; /* 12px */
     padding-top: var(--ping-section-gap);
-    padding-bottom: var(--ping-section-gap);
+    padding-bottom: calc(var(--ping-section-gap) - 0.75rem);
     padding-left: var(--ping-card-padding);
     padding-right: var(--ping-card-padding);
-    margin-top: var(--ping-card-padding);
-    margin-bottom: var(--ping-card-padding);
+    margin-top: 0;
+    margin-bottom: -0.75rem;
+  }
+  /* Inside the problem card, the text and the Before image are 32px apart.
+     (Doubling the class beats the general 40px rule for a section's children,
+     which comes later in this file.) */
+  .article-body :global(.ping-section.ping-section--problem > * + *:not(p)) {
+    margin-top: 2rem;
   }
 
   /* "The approach" gets the same left/right inset, matching "The problem"
@@ -442,8 +459,10 @@ const actions: NavAction[] = [
     padding-bottom: var(--ping-section-gap);
     padding-left: var(--ping-card-padding);
     padding-right: var(--ping-card-padding);
-    margin-top: var(--ping-card-padding);
-    margin-bottom: var(--ping-card-padding);
+    /* Sits flush under the problem card (see above); nothing below it but the
+       approach section's own top padding. */
+    margin-top: 0;
+    margin-bottom: 0;
     border: 1px solid color-mix(in oklch, var(--icon-color) 50%, transparent);
     background: linear-gradient(
       0deg,

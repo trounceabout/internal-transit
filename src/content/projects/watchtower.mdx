@@ -70,6 +70,15 @@ Customers could only see a small set of metrics, and even those were presented w
 
 We didn’t just need to add more charts. We needed to make monitoring easier to understand and more useful in practice.
 
+<BeforeAfter
+  before={{
+    src: "/projects/watchtower/solution-old.png",
+    alt: "The old monitoring tab, with fewer modules and a less detailed view",
+    label: "Before",
+    caption: "Previous monitoring tab",
+  }}
+/>
+
 </section>
 
 <section id="solution" data-sub="solution" class="ping-section ping-section--solution">
@@ -91,21 +100,6 @@ This was a product-design problem, not a dashboard-skinning exercise.
 The goal wasn’t to just surface more infrastructure data. It was to translate server health into an experience customers could scan, interpret, and act on with less effort. That meant thinking carefully about module structure, time ranges, and the relationship between high-level overview and per-server detail.
 
 It also meant contributing across design and implementation.
-
-<BeforeAfter
-  before={{
-    src: "/projects/watchtower/solution-old.png",
-    alt: "The old monitoring tab, with fewer modules and a less detailed view",
-    label: "Before",
-    caption: "Previous monitoring tab",
-  }}
-  after={{
-    src: "/projects/watchtower/solution-new.png",
-    alt: "The redesigned monitoring tab, with more modules and a more detailed view",
-    label: "After",
-    caption: "New direction",
-  }}
-/>
 
 </section>
 
