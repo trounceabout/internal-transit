@@ -11,8 +11,7 @@
 // key, default or the apply logic here, change that script to match.
 export type ThemePref = "light" | "dark" | "system";
 
-export const DEFAULTS = { theme: "dark" as ThemePref, crt: 50, sounds: true };
-export const CRT_STEP = 10;
+const DEFAULTS = { theme: "dark" as ThemePref, crt: 50, sounds: true };
 
 const KEY = {
   theme: "theme",

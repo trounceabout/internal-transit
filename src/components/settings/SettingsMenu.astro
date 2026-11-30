@@ -120,7 +120,6 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     position: relative;
   }
   .settings-button {
-    transition: color 0.15s ease-out;
   }
   .settings-button:hover,
   .settings-button[aria-expanded="true"] {
@@ -329,7 +328,6 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     border: 0;
     border-radius: 6px;
     background-color: var(--portfolio-keycap);
-    transition: background-color 0.15s ease-out;
   }
   .settings-switch[aria-checked="true"] {
     background-color: var(--portfolio-accent);
@@ -343,10 +341,21 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     border-radius: 4px;
     background-color: #fff9f2;
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
-    transition: transform 0.15s ease-out;
   }
   .settings-switch[aria-checked="true"] .settings-switch-knob {
     transform: translateX(16px);
+  }
+  /* The small fades and the knob's slide are skipped with reduced motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .settings-button {
+      transition: color 0.15s ease-out;
+    }
+    .settings-switch {
+      transition: background-color 0.15s ease-out;
+    }
+    .settings-switch-knob {
+      transition: transform 0.15s ease-out;
+    }
   }
 
   /* ─── Theme: segmented control ───────────────────────────────────────── */
@@ -422,11 +431,68 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
 
   const THEME_ORDER: ThemePref[] = ["light", "dark", "system"];
 
+  // The popover's current elements. Looked up each time (not captured once)
+  // because pages without a top nav (the start page) drop the header, and the
+  // next page builds a new one.
+  function settingsParts() {
+    const root = document.querySelector<HTMLElement>("[data-settings]");
+    const panel = root?.querySelector<HTMLElement>("#settings-panel");
+    const button = root?.querySelector<HTMLButtonElement>(
+      "[data-settings-button]",
+    );
+    return root && panel && button ? { root, panel, button } : null;
+  }
+  function closeSettings(restoreFocus = false) {
+    const parts = settingsParts();
+    if (!parts || parts.panel.hidden) return;
+    parts.panel.hidden = true;
+    parts.button.setAttribute("aria-expanded", "false");
+    if (restoreFocus) parts.button.focus();
+  }
+
+  // Listeners on the document (and the OS colour-scheme query) are added once for
+  // the life of the page, not once per header: rebuilding the header would
+  // otherwise stack up another copy of each, all holding on to the old header.
+  let documentBound = false;
+  function bindDocument() {
+    if (documentBound) return;
+    documentBound = true;
+
+    // Esc closes the popover. preventDefault() marks the key as handled so
+    // shortcuts.ts doesn't also treat it as "Back" (capture phase, so this runs
+    // first).
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        const parts = settingsParts();
+        if (event.key !== "Escape" || !parts || parts.panel.hidden) return;
+        event.preventDefault();
+        closeSettings(true);
+      },
+      true,
+    );
+    // Clicking anywhere outside closes it. Listened for as pointerdown, mousedown
+    // and click (capture phase, so nothing on the page can swallow it): whichever
+    // arrives first closes it, and the rest find it already closed.
+    const closeOnOutside = (event: Event) => {
+      const parts = settingsParts();
+      if (parts && !parts.root.contains(event.target as Node)) closeSettings();
+    };
+    for (const type of ["pointerdown", "mousedown", "click"]) {
+      document.addEventListener(type, closeOnOutside, true);
+    }
+    // A new page starts with the popover closed.
+    document.addEventListener("astro:page-load", () => closeSettings());
+
+    watchSystemTheme();
+  }
+
   function init() {
     const root = document.querySelector<HTMLElement>("[data-settings]");
     // The header is persisted, so this can run again after a navigation.
     if (!root || root.dataset.ready) return;
     root.dataset.ready = "true";
+    bindDocument();
 
     const button = root.querySelector<HTMLButtonElement>(
       "[data-settings-button]",
@@ -462,49 +528,22 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     showCrt(getCrt());
     showSounds(getSounds());
     showTheme(getThemePref());
-    watchSystemTheme();
 
     // ─── Open and close ───────────────────────────────────────────────────
-    function open() {
+    // (Esc, clicking outside and a new page closing it are bound once, above.)
+    button.addEventListener("click", (event) => {
+      if (!panel.hidden) return closeSettings();
       panel.hidden = false;
       button.setAttribute("aria-expanded", "true");
-    }
-    function close(restoreFocus = false) {
-      panel.hidden = true;
-      button.setAttribute("aria-expanded", "false");
-      if (restoreFocus) button.focus();
-    }
-    button.addEventListener("click", () => (panel.hidden ? open() : close()));
-
-    // Esc closes the popover. preventDefault() marks the key as handled so
-    // shortcuts.ts doesn't also treat it as "Back" (capture phase, so this runs
-    // first).
-    document.addEventListener(
-      "keydown",
-      (event) => {
-        if (event.key !== "Escape" || panel.hidden) return;
-        event.preventDefault();
-        close(true);
-      },
-      true,
-    );
-    // Clicking anywhere outside closes it. Listened for as pointerdown, mousedown
-    // and click (capture phase, so nothing on the page can swallow it): whichever
-    // arrives first closes it, and the rest find it already closed.
-    const closeOnOutside = (event: Event) => {
-      if (!panel.hidden && !root.contains(event.target as Node)) close();
-    };
-    for (const type of ["pointerdown", "mousedown", "click"]) {
-      document.addEventListener(type, closeOnOutside, true);
-    }
-    // ...and so does tabbing out of it.
+      // Opened from the keyboard (Enter or Space give a click with no mouse
+      // position, detail 0): move into the popover, as a dialog should. With the
+      // mouse, focus stays put so it doesn't jump.
+      if (event.detail === 0) slider.focus();
+    });
+    // Tabbing out of it closes it too.
     root.addEventListener("focusout", (event) => {
       const next = event.relatedTarget as Node | null;
-      if (!panel.hidden && next && !root.contains(next)) close();
-    });
-    // A new page starts with the popover closed.
-    document.addEventListener("astro:page-load", () => {
-      if (!panel.hidden) close();
+      if (!panel.hidden && next && !root.contains(next)) closeSettings();
     });
 
     // ─── Change settings ──────────────────────────────────────────────────
