@@ -1,0 +1,1 @@
+One change: use the dark version of the regular cursor and the light version of all other cursors on both themes
