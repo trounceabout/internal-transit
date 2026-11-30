@@ -39,8 +39,8 @@ import ActionButton from "@/components/ActionButton.astro";
     class="asteroids-canvas absolute inset-0 h-full w-full"
     aria-hidden="true"></canvas>
 
-  <!-- The game layer: the ship and bullets, drawn every frame by engine.ts. It
-       sits above the stars and is transparent, so the stars show through. Same
+  <!-- The game layer: the ship, rocks, bullets and wreckage, drawn every frame
+       by engine.ts. It sits above the stars and is transparent, so the stars show through. Same
        pixel grid as the stars (the script sizes both together). -->
   <canvas
     id="asteroids-game"
@@ -85,19 +85,32 @@ import ActionButton from "@/components/ActionButton.astro";
       aria-label="Lives"></span>
   </div>
 
-  <!-- The game-over screen. Like the title group it starts `inert` (so the button
-       can't be pressed by someone still mashing Space) and fades in after a
-       beat; the script lifts `inert` and focuses "Play again" when it's up. -->
+  <!-- The game-over screen. Like the title group it starts `inert` and fades in
+       after a beat; the script lifts `inert` and focuses "Play again" when it's
+       up. `inert` only covers the fade, though: a key still held down from
+       playing is separately ignored once the button is live (see the
+       "held key" guard in the script).
+
+       Focus jumps straight to the button, which on its own would announce just
+       "Play again". Naming the group after the heading and describing it with
+       the score line makes a screen reader say "Game over" and the score too. -->
   <div
     id="asteroids-gameover"
     class="asteroids-gameover absolute inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center"
+    role="group"
+    aria-labelledby="asteroids-gameover-title"
+    aria-describedby="asteroids-gameover-score"
     inert
     hidden
   >
-    <h2 class="text-portfolio-ink font-mono text-3xl tracking-[6px] uppercase">
+    <h2
+      id="asteroids-gameover-title"
+      class="text-portfolio-ink font-mono text-3xl tracking-[6px] uppercase"
+    >
       Game over
     </h2>
     <p
+      id="asteroids-gameover-score"
       class="text-portfolio-muted font-mono text-sm tracking-[1.5px] uppercase"
     >
       Score <span id="asteroids-final" class="text-portfolio-ink"></span>
@@ -208,6 +221,9 @@ import ActionButton from "@/components/ActionButton.astro";
   // Bumped on every open and close. A fade that finishes late checks it still
   // matches, so a stale reveal can't grab focus after a close or reopen.
   let run = 0;
+  // Space/Enter keys pressed down (a fresh, non-repeat keydown) while the game-over
+  // screen is showing. See the "held key" guard below.
+  const freshKeys = new Set<string>();
   // Made once and reused, so the sky doesn't reshuffle on every open or resize.
   const stars: Star[] = makeStars();
 
@@ -259,7 +275,10 @@ import ActionButton from "@/components/ActionButton.astro";
     const lives = document.getElementById("asteroids-lives");
     if (lives) {
       lives.innerHTML = LIFE_ICON.repeat(Math.max(0, state.lives));
-      lives.setAttribute("aria-label", `${state.lives} lives left`);
+      lives.setAttribute(
+        "aria-label",
+        `${state.lives} ${state.lives === 1 ? "life" : "lives"} left`,
+      );
     }
   }
 
@@ -268,6 +287,7 @@ import ActionButton from "@/components/ActionButton.astro";
   // after a beat; "Play again" stays locked until it's fully visible.
   function showGameOver(score: number) {
     phase = "gameover";
+    freshKeys.clear();
     setHint(HINT_TITLE);
     text("asteroids-final", formatScore(score));
     const group = gameoverGroup();
@@ -483,6 +503,42 @@ import ActionButton from "@/components/ActionButton.astro";
     else if (target?.closest("#asteroids-start")) startGame();
     else if (target?.closest("#asteroids-restart")) restartGame();
   });
+
+  // The "held key" guard. Imagine holding Space to fire when the last life goes:
+  // by the time "Play again" appears and takes focus, Space may still be down.
+  // Its auto-repeat keydowns would then land on the button, and letting go would
+  // click it, restarting the game by accident.
+  //
+  // So on the game-over screen a Space or Enter only counts if we saw it go
+  // DOWN here (a fresh, non-repeat keydown). A key that was already held from
+  // playing never gets one, so its repeats and its release are cancelled. The
+  // release is cancelled too because some browsers click on key-up for Space.
+  // A deliberate new press is untouched. Capture phase, so we act before the
+  // button's own handling.
+  const GUARDED_KEYS = new Set(["Space", "Enter"]);
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (!isOpen || phase !== "gameover" || !GUARDED_KEYS.has(event.code)) {
+        return;
+      }
+      if (!event.repeat) freshKeys.add(event.code);
+      else if (!freshKeys.has(event.code)) event.preventDefault();
+    },
+    true,
+  );
+  document.addEventListener(
+    "keyup",
+    (event) => {
+      if (!isOpen || phase !== "gameover" || !GUARDED_KEYS.has(event.code)) {
+        return;
+      }
+      // delete() reports whether the key was in the set: if not, it was held
+      // over from playing, so swallow its release.
+      if (!freshKeys.delete(event.code)) event.preventDefault();
+    },
+    true,
+  );
 
   // Capture phase, so Esc is ours before anything else sees it. preventDefault
   // marks the key as handled (shortcuts.ts skips defaultPrevented keys).
