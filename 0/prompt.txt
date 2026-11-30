@@ -1,0 +1,25 @@
+Sweet. One more thing: I worked up a slightly new layout for project pages https://www.figma.com/design/yQsyiiyNzkw04y8TR6UCcK/Examples?node-id=59-4620&t=TYBuPMH7Coj8vSSu-11
+
+If there are any elements in there that we have actively worked on and changed through polish, go with waht we decided on, not what's in Figma. The main changes are:
+
+* New layout of the problem and solution sections
+* combine approach and example sections
+* Extend dot grid background that currently exists in the approach section
+
+Also, while I removed the after screenshot from the actual write up, let's keep it in the gallery for now.
+
+---
+
+Go ahead
+
+---
+
+Adjust first
+
+---
+
+Never mind, it looks good. Move forward
+
+---
+
+Can we have the dot grid fade as it hits the side nav?
