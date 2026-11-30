@@ -213,6 +213,36 @@ function plotLine(
   }
 }
 
+// Fills the inside of a polygon with whole pixels (no smoothing), using the
+// current fillStyle. It walks down the shape one row of pixels at a time: for
+// each row, find where the polygon's edges cross it, then paint between each
+// pair of crossings (left edge to right edge). Canvas's own fill() would blur
+// the edges, leaving faint halos the stars could show through.
+function fillPolygon(ctx: CanvasRenderingContext2D, points: number[][]) {
+  const ys = points.map(([, y]) => y);
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  for (let y = top; y <= bottom; y++) {
+    const crossings: number[] = [];
+    for (let i = 0; i < points.length; i++) {
+      const [x0, y0] = points[i];
+      const [x1, y1] = points[(i + 1) % points.length];
+      // This edge crosses the row if one end is on or above it and the other
+      // is below it (which also avoids counting a shared corner twice).
+      if (y0 <= y !== y1 <= y) {
+        crossings.push(x0 + ((y - y0) * (x1 - x0)) / (y1 - y0));
+      }
+    }
+    crossings.sort((a, b) => a - b);
+    // Crossings come in pairs: into the shape, then back out.
+    for (let i = 0; i + 1 < crossings.length; i += 2) {
+      const left = Math.ceil(crossings[i]);
+      const right = Math.floor(crossings[i + 1]);
+      if (right >= left) ctx.fillRect(left, y, right - left + 1, 1);
+    }
+  }
+}
+
 export function startEngine(
   canvas: HTMLCanvasElement,
   palette: Palette,
@@ -545,9 +575,11 @@ export function startEngine(
     ];
   }
 
-  // Draws one rock's outline. A rock near an edge is also drawn shifted a whole
-  // screen over (left/right/up/down), so as it crosses the edge half of it shows
-  // on each side, instead of popping from one side to the other.
+  // Draws one rock: first filled solid with the backdrop color (so the stars
+  // behind it don't show through), then outlined in the light color. A rock near
+  // an edge is also drawn shifted a whole screen over (left/right/up/down), so
+  // as it crosses the edge half of it shows on each side, instead of popping
+  // from one side to the other.
   function drawRock(rock: Rock) {
     const cos = Math.cos(rock.angle);
     const sin = Math.sin(rock.angle);
@@ -565,6 +597,11 @@ export function startEngine(
           Math.round(centerX + px * cos - py * sin),
           Math.round(centerY + px * sin + py * cos),
         ]);
+        // Fill first, then the outline on top. (Switching the fill color back
+        // and forth per rock is cheap; there are only a handful on screen.)
+        ctx!.fillStyle = palette.bg;
+        fillPolygon(ctx!, points);
+        ctx!.fillStyle = palette.ink;
         for (let i = 0; i < points.length; i++) {
           const [x0, y0] = points[i];
           const [x1, y1] = points[(i + 1) % points.length];
