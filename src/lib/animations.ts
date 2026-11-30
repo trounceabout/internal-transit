@@ -76,7 +76,10 @@ export function observeGridReveal(selector = ".ping-section--approach") {
         obs.unobserve(entry.target);
       }
     },
-    { threshold: 0.2 },
+    // 5%, not a fraction like 20%: "The approach" is now one very tall section
+    // (the approach text plus three examples), and 20% of it would be more than a
+    // window's worth of it on screen before the grid started to fade in.
+    { threshold: 0.05 },
   );
 
   elements.forEach((el) => observer.observe(el));

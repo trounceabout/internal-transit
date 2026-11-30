@@ -377,14 +377,27 @@ const actions: NavAction[] = [
   .article-body :global(.ping-section--approach::after) {
     content: "";
     position: absolute;
-    /* Bleeds the grid 40px past the section's own left/right edges (top/bottom
-       stay flush) so it reads as wider than the text column above it, similar
-       to aphera.co's reference. This section has no overflow: hidden of its
-       own (unlike "The problem"/"The solution") specifically so this bleed
-       isn't clipped — the page-level overflow-x-hidden on <body>
-       (BaseLayout.astro) is what stops it from ever causing a horizontal
-       scrollbar on narrow viewports instead. */
-    inset: 0 -40px;
+    /* The grid covers the whole section (approach text and the three examples,
+       top to bottom) and reaches out sideways to 48px from the window's edges,
+       well past the 900px text column and behind the side nav (Figma: 1344px
+       wide on a 1440px page). This section has no overflow: hidden of its own
+       (unlike "The problem"/"The solution") specifically so this bleed isn't
+       clipped — the page-level overflow-x-hidden on <body> (BaseLayout.astro) is
+       what stops it from ever causing a horizontal scrollbar.
+
+       Below lg there is no side nav and the article is the window wide minus its
+       24px page padding, so the grid just bleeds out by that padding. From lg the
+       page is a 260px side nav + 40px gap + the 900px article, centered in a
+       1200px content box, so the article's left edge is 50vw - 300px (at most;
+       below 1248px wide the box stops being centered and it sits at 324px). The
+       left offset needed to land 48px from the window edge is therefore
+       348px - 50vw, but never less than 276px (= 324 - 48). The right side is the
+       same sum (50vw - 648px), only when it is positive: the article already
+       sits 24px from the edge when the window is narrow. */
+    top: 0;
+    bottom: 0;
+    left: -1.5rem;
+    right: -1.5rem;
     /* "1px, transparent 1px" (not "0, transparent 1px") is what makes a
        crisp dot instead of a soft blurred blob — the color stays solid from
        center out to the 1px radius, then cuts hard to transparent at that
@@ -395,8 +408,10 @@ const actions: NavAction[] = [
       transparent 1px
     );
     background-size: 24px 24px;
-    /* Fades the grid out near all four edges instead of cutting off hard
-       — two gradients (one per axis) multiplied together via
+    /* Fades the grid out near all four edges instead of cutting off hard. The
+       side fades are 10% of the width, but top and bottom are a fixed 60px: the
+       section is now thousands of pixels tall and 10% of that would be a very
+       long fade. It is two gradients (one per axis) multiplied together via
        mask-composite: intersect, so a point only stays fully opaque where
        BOTH the horizontal and vertical fade are opaque (i.e. away from
        every edge at once). -webkit- variants are Safari's still-required
@@ -413,9 +428,9 @@ const actions: NavAction[] = [
       ),
       linear-gradient(
         to bottom,
-        transparent 0%,
-        rgba(0, 0, 0, 1) 10%,
-        rgba(0, 0, 0, 1) 90%,
+        transparent 0,
+        rgba(0, 0, 0, 1) 60px,
+        rgba(0, 0, 0, 1) calc(100% - 60px),
         transparent 100%
       );
     mask-composite: intersect;
@@ -429,15 +444,22 @@ const actions: NavAction[] = [
       ),
       linear-gradient(
         to bottom,
-        transparent 0%,
-        rgba(0, 0, 0, 1) 10%,
-        rgba(0, 0, 0, 1) 90%,
+        transparent 0,
+        rgba(0, 0, 0, 1) 60px,
+        rgba(0, 0, 0, 1) calc(100% - 60px),
         transparent 100%
       );
     -webkit-mask-composite: source-in;
     pointer-events: none;
     z-index: -1;
     opacity: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .article-body :global(.ping-section--approach::after) {
+      left: min(-276px, calc(348px - 50vw));
+      right: calc(-1 * max(0px, 50vw - 648px));
+    }
   }
 
   .article-body :global(.ping-section--approach.grid-active::after) {
