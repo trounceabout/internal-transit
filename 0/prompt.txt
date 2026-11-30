@@ -1,0 +1,163 @@
+<pasted_content id="ad0f">
+I have an idea. How hard would it be to add a secret game of Asteroids to the site? Adding a button to the very bottom of the start page that says "Have some fun". it then slowly (like over 3-5s) fades in the game, replacing the start screen, starting with stars and finishing with the title in an old scroll arcade style. I'd want it to be a super simple visual style, along the lines of Ship Miner for both the title and the elements on screen. On the title page would be a start button that instantly removes the title, revealing the little triangle ship that is my highlight color. The stars would be various opacities of the light color (ranging from 5-85%), and obstacles would be 100% opacity light color. The the user could control the ship via wasd or arrow keys with space being the fire action.
+
+How hard would that be?
+</pasted_content id="ad0f">
+
+---
+
+Here are some screenshots from Ship Miner for inspiration. You can also do more research if need be
+
+---
+
+<task-notification>
+<task-id>a30414d8becb4c5c9</task-id>
+<tool-use-id>toolu_019EJSGJP9R1ZttiZKyAYYK8</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-trounceabout-Repos-Personal-internal-transit/e0323609-1dc3-48f6-a512-b2c580a07351/tasks/a30414d8becb4c5c9.output</output-file>
+<status>completed</status>
+<summary>Agent "Explore start page and design system" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>The site is Astro 6 with React islands, and nothing in it mentions Ship Miner or Asteroids. Two things to know before you add the button: the start page has no settings access, and the dot grid is not reusable for a game. Details are below.
+
+## 1. Stack
+- **Framework:** Astro 6 (`astro.config.mjs`), static output through the Vercel adapter. It uses `&lt;ClientRouter /&gt;` view transitions, so navigation is client-side swaps and not full reloads.
+- **React:** React 19 islands via `@astrojs/react`. Pages and layouts are `.astro` files, and the Undercurrent and Watchtower demos are `.tsx`. `motion` ^12 and `howler` are installed.
+- **Language and styling:** TypeScript strict via `tsconfig.json`, with the `@/*` alias mapping to `src/*`. Tailwind v4 runs as a Vite plugin with no config file.
+- **Package manager:** bun (`bun.lock`).
+- **Scripts:** `dev`, `build`, `check` (`astro check`), `lint` (`eslint .`) and `format:check` (prettier).
+- **Lint:** `eslint.config.js` combines eslint-plugin-astro, typescript-eslint recommended, react-hooks and eslint-config-prettier. Prettier uses the astro and tailwindcss plugins.
+- **Tests:** none, and there is no CI workflow in `.github`.
+- **Dev server:** `.claude/launch.json` runs `bun run dev -- --port 4400`.
+- **Routing:**
+  - `src/pages/index.astro` is `/`, the start page.
+  - `src/pages/home/index.astro` and `home/[slug].astro` are the Projects page and its previews.
+  - `src/pages/about.astro` is `/about`.
+  - Routes are constants in `src/data/links.ts` (`HOME_HREF = "/home"`).
+
+## 2. Start page
+- **File:** `src/pages/index.astro` (68 lines). It uses `&lt;BaseLayout title="Hi there" hideTopNav&gt;`, with no top nav and no bottom nav.
+- **Structure:** a single `&lt;main&gt;` with classes `mx-auto flex min-h-screen w-full max-w-[1200px] flex-col items-center justify-center gap-6 px-6 py-16 text-center`.
+- **Children, top to bottom:**
+  1. "Hi there" paragraph.
+  2. h1 "I'm Cody" with the portrait, which is a CSS mask.
+  3. "Design Engineer / Rock Hill, SC / Version 2.0" line.
+  4. `&lt;SocialLinks&gt;`.
+  5. `&lt;div data-animate class="mt-10"&gt;` holding `&lt;ActionButton label="Start" shortcut="enter" href={HOME_HREF} autofocus /&gt;` (lines 59-61).
+- **There is no footer** on the start page, and `BaseLayout` only renders a `BottomNav` when `actions` are passed, which this page doesn't do.
+- **Where the button goes:** after the Start wrapper at line 61, inside `&lt;main&gt;`.
+  - Because `&lt;main&gt;` is `min-h-screen` and vertically centered, the button won't sit at the very bottom of the viewport unless you restructure.
+  - Either add a footer element with `mt-auto` and make `main` `justify-between`, or position the button absolutely or fixed at the bottom.
+  - Give it `data-animate` to match the other elements.
+
+## 3. Design tokens and buttons
+- **Defined in** `src/styles/global.css`.
+  - The `@theme inline` block (lines 63-97) defines Tailwind names: `bg-portfolio-bg`, `text-portfolio-ink`, `text-portfolio-muted`, `text-portfolio-accent`, `bg-portfolio-keycap`, `bg-portfolio-nav-active`.
+  - Raw values are in `:root` (lines 100-168) and `.dark` (170-197). Dark mode is a `.dark` class on `&lt;html&gt;`.
+
+| Token | Light | Dark |
+|---|---|---|
+| `--portfolio-bg` | `#fff9f2` (`--portfolio-bg-light`) | `#18181b` (`--portfolio-bg-dark`) |
+| `--portfolio-ink` | `#18181b` | `#fff9f2` |
+| `--portfolio-muted` | `#6b6b6b` | `#bbbbbb` |
+| `--portfolio-accent` (teal) | `#0f7a6b` | `#40c6b0` |
+| `--portfolio-keycap` | ink at 10% | ink at 16% |
+| `--section-border-color` | ink at 15% | `#3c3c44` |
+
+  - Shadows: `--media-frame-shadow`, `--button-shadow-pressed`, `--cartridge-shadow`, `--tile-hover-shadow`. Radius base is `--radius: 0.625rem`.
+- **"Highlight" and "light" colors:** the site has no token with those names.
+  - The closest matches are `--portfolio-accent` for the highlight and `--portfolio-bg-light` (`#fff9f2`) or `--portfolio-ink` in dark mode for the light color.
+  - "Highlight" only appears in the Undercurrent demo, as `--uc-demo-highlight-*` in `src/styles/undercurrent-demo.css` (for example `--uc-demo-highlight-bg-main: #1c42a8`).
+  - The Undercurrent clone is scoped to the case-study sandbox (`src/components/undercurrent-demo/Uc*.tsx`, for example `UcButton.tsx`). It is not the site's button system and shouldn't be used for the game.
+- **Fonts:**
+  - `font-mono` is IBM Plex Mono (body and UI, set on `&lt;body&gt;`).
+  - `font-redaction` is Redaction 35 (headlines, self-hosted in `public/fonts/`).
+  - `font-plex-sans` is IBM Plex Sans Variable.
+  - `font-sans` is Geist Sans, and Geist Mono is used only by the Undercurrent demo.
+  - There is no pixel or arcade font. `pixelarticons` is installed, but only as an icon set.
+- **Existing buttons:**
+  - `src/components/ActionButton.astro` (277 lines) is transparent at rest. When focused it fills with `--portfolio-ink`, flips its text to `--portfolio-bg`, and gets `--media-frame-shadow`.
+  - It has a keycap tile, a `data-shortcut` attribute, an `autofocus` prop that sets `data-autofocus`, and a `block` variant. Pressing it scales to 0.97.
+  - It has 8px corners and is `text-base font-medium`.
+  - `src/components/case-study/PillButton.astro` and `src/components/ui/button.tsx` (shadcn) also exist.
+
+## 4. Animation, canvas, CRT, sounds and dot grid
+- **Fade-in:**
+  - `runFadeUpStagger()` in `src/lib/animations.ts` runs on `astro:page-load` from the `BaseLayout.astro` script (lines ~160-185). It uses `motion`'s `animate` to take `[data-animate]` elements from opacity 0 and y 16 to rest, over 0.5s with a 0.06s stagger and ease `[0.22,1,0.36,1]`. It waits for fonts first via `fontsReady()`.
+  - `global.css` lines 303-320 set `[data-animate]{opacity:0}` only inside `prefers-reduced-motion: no-preference`.
+  - Under reduced motion the JS sets opacity to 1 immediately.
+- **Other motion:** a theme sweep via `startViewTransition` in `src/lib/theme.ts` with `::view-transition` keyframes in `global.css`, plus `html[data-swap-in-place]`. React islands use `motion/react` and `useReducedMotion`.
+- **Canvas:** there is no `&lt;canvas&gt;` or `getContext` anywhere in `src`, so a game would be the first.
+- **CRT** (PR #86):
+  - `src/components/settings/CrtOverlay.astro` renders four fixed layers (`.crt-aberration`, `.crt-scanlines`, `.crt-grade`, `.crt-vignette`) at `z-index: 9999` with `pointer-events: none`. It lives in `BaseLayout` with `transition:persist="crt"`.
+  - Styles are at `global.css` lines ~547-640 and are driven by `--crt` (0-1) and `html[data-crt]`.
+  - A backdrop-filter overlay covers a game canvas automatically, so it will apply without extra work. The overlay layers are expensive, but they already exist.
+  - Settings live in `src/lib/settings.ts` (localStorage keys `theme`, `crt-strength`, `button-sounds`). The inline script in `BaseLayout` applies them before first paint.
+- **Sounds:**
+  - `src/lib/sounds.ts` plays on a real mouse pointerdown for `.action-button, [data-sound]`, so a "Have some fun" ActionButton clicks automatically. Use `data-sound` for any other element you want to click.
+  - `src/lib/soundPlayer.ts` uses Howler with a sprite from `public/sounds/halo-soft.mp3` (6 down/up pairs, volume 0.5, and it respects the sounds setting).
+  - The sound system only handles button clicks. Game sound effects would need a new Howl, and any reuse should honor `getSounds()`.
+- **Dot grid** (PR #87):
+  - It is CSS only. It is a `radial-gradient` dot on the `.ping-section--approach::after` pseudo-element in `src/layouts/ProjectLayout.astro` (lines ~359-470).
+  - The dots are 1px every 24px in `--section-border-color`, with masked fades. It plays the `gridSequence` fade (`global.css` ~416) once, when `observeGridReveal()` in `animations.ts` adds `.grid-active`.
+  - It is scoped to project pages, so there is nothing to conflict with on the start page. You could copy the dot recipe for a game background.
+
+## 5. Ship Miner, pixel fonts and key handling
+- **Ship Miner:** no references.
+- **Pixel or arcade fonts:** none, as above. You'll have to add a font file or use a canvas-drawn or vector style.
+- **Global key handling** (`src/lib/shortcuts.ts`, bound once via `initShortcuts()` in `BaseLayout`):
+  - A document `keydown` handler (lines ~110-150) ignores events that are `defaultPrevented`, repeats (`event.repeat`), have meta/ctrl/alt held, come from typing targets, or happen while a modal is open (`[aria-modal="true"][aria-hidden="false"]`). Otherwise it clicks the first visible `[data-shortcut="&lt;key&gt;"]` element.
+  - A second keydown listener handles arrow keys. `ArrowUp/Down/Left/Right` move focus between `.action-button`s and call `preventDefault`. It skips when `isTypingTarget` or `modalIsOpen()` is true, or when shift is held.
+  - A third capture-phase listener tracks Tab.
+  - `pointermove` and `focusout` handlers keep an action button focused. They would pull focus back onto buttons if the start page's buttons are still in the DOM during the game.
+  - Enter is also a shortcut (the Start button), and Esc is mapped to `data-shortcut="esc"`.
+- **Conflicts for Asteroids:**
+  - Arrows would be hijacked by the focus-moving listener, and a game listener has to run first (capture phase) or call `preventDefault`. `event.defaultPrevented` is the escape hatch the shortcut handlers honor.
+  - Space is not used globally, but a focused button or link activates on Space, and the page scrolls.
+  - WASD: `ActionButton` shortcuts accept any letter via `data-shortcut`, but the start page has only Enter.
+  - The easiest isolation is to render the game as a modal-like overlay with `aria-modal="true" aria-hidden="false"`. That makes `modalIsOpen()` suppress all the global shortcuts and arrows, the same way Lightbox does.
+- **Other keydown users:** `Lightbox.astro` (358-400, Enter/Space/Esc), `SettingsMenu.astro` (465, 569, Escape and arrows inside its popover), and `ThemeRevealSandbox.tsx:168`. None run on the start page.
+
+## 6. Page state, overlays, transitions and reduced motion
+- **Persistent elements:** `transition:persist` is used for the top nav (`top-nav`), CRT (`crt`) and the Projects `project-bar`.
+- **Start page and settings:** the start page hides the top nav (`hideTopNav`), and the `SettingsMenu` lives in `TopNav`. So CRT and sounds can't be changed from the start page, though the saved settings still apply.
+- **Page lifecycle:** everything re-initializes on `astro:page-load`. `astro:after-swap` re-applies settings. If the game is a script on the start page, it must listen for `astro:page-load` and clean up on navigation, since it will not be torn down by a reload.
+- **Overlays:** `Lightbox.astro` is the one existing modal. It is `role="dialog" aria-modal="true"`, toggled with `aria-hidden`, and handles Esc itself.
+  - Settings is a `role="dialog"` popover with `hidden` and `z-index: 70`.
+  - Top nav is `z-50`, bottom nav is `z-40`, and tooltips are `z-60`.
+  - The CRT overlay (9999) sits above everything, including dialogs, by design.
+  - Body has `overflow-x-hidden` and `min-h-screen` flex-col.
+- **Reduced motion:** handled in three ways:
+  - CSS `@media (prefers-reduced-motion: ...)` blocks in `global.css`, `ActionButton`, `BottomNav`, `SubNav`, `ProjectRow`, and others.
+  - The `prefersReducedMotion()` helper in `animations.ts`, reused by `theme.ts` and `caseStudy.ts`.
+  - `useReducedMotion` from `motion/react` in the React demos.
+- **For the game:** reuse `prefersReducedMotion()` to skip fade or shake effects or to disable screen shake.</result>
+<usage><subagent_tokens>100102</subagent_tokens><tool_uses>10</tool_uses><duration_ms>52816</duration_ms></usage>
+</task-notification>
+
+---
+
+Yes, step 2
+
+---
+
+Yes, step 3
+
+---
+
+Yes, step 4
+
+---
+
+Yes, step 5
+
+---
+
+Yes, rocks next
+
+---
+
+Yes, step 7
+
+---
+
+Yes, step 8
