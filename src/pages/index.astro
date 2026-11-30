@@ -79,4 +79,22 @@ import { HOME_HREF } from "@/data/links";
       no-repeat;
     mask: url("/cody-pixel-portrait-transparent.svg") center / contain no-repeat;
   }
+
+  /* The secret button should be easy to miss: smaller (13px) and in the muted
+     "secondary" text color instead of full-strength ink.
+
+     :global() is needed because the button's element is rendered by the
+     ActionButton component, so Astro's style scoping can't see it from here.
+     The ID selector is specific enough to beat ActionButton's own text-base
+     and text-portfolio-ink classes.
+
+     The color rule only applies while the button is NOT focused: when it has
+     focus, ActionButton fills it with ink and flips the text to the page color,
+     and that has to keep working or the label would vanish. */
+  :global(#play-asteroids) {
+    font-size: 13px;
+  }
+  :global(#play-asteroids:not(:focus)) {
+    color: var(--portfolio-muted);
+  }
 </style>
