@@ -584,21 +584,25 @@ html[data-crt] .crt {
   -webkit-backdrop-filter: url(#crt-aberration);
   backdrop-filter: url(#crt-aberration);
 }
-/* Scanlines: a 1px dark line every 2px, up to 30% strength. This used to be
-   `mix-blend-mode: hard-light`, which multiplies the page by the line colour (a
-   dark line makes whatever is under it darker); in Safari that blend made the
-   page stop receiving mouse events (hover, outside clicks), even with <body>
-   isolated, so it is done with plain black instead. Black at 88% gives the same
-   darkening as that multiply (the old line colour was about 6% lightness, i.e.
-   a 0.12 multiplier). A near-black colour would not do: on a dark page it is as
-   light as the page, so the lines would barely show. */
+/* Scanlines: a 1px dark line, then a 1px lighter one, up to 40% strength.
+   The original effect used `mix-blend-mode: hard-light` here, which multiplies
+   the page by the line colour. That blend mode made Safari stop delivering
+   mouse events to the page (hover, outside clicks), even in a production build
+   and with <body> isolated, so this is plain colour overlays tuned to land on
+   the same pixel values (measured against the blend on a dark page: the dark
+   rows come out ~6 levels darker and the light rows ~15 levels lighter, which
+   is what gives the lines their contrast). Two details matter:
+   - The "light" line is not neutral under hard-light, it brightens the page, so
+     it needs a lighter colour here, not transparent.
+   - Black at a low alpha, not a near-black colour: on a dark page a near-black
+     overlay is as light as the page and would barely show. */
 .crt-scanlines {
   background: repeating-linear-gradient(
     to bottom,
-    rgb(0 0 0 / 0.88) 0px 1px,
-    transparent 1px 2px
+    rgb(0 0 0 / 0.4) 0px 1px,
+    rgb(146 155 163 / 0.75) 1px 2px
   );
-  opacity: calc(var(--crt, 0) * 0.3);
+  opacity: calc(var(--crt, 0) * 0.4);
 }
 /* A slight boost to saturation, contrast and brightness. */
 .crt-grade {
@@ -621,6 +625,13 @@ html[data-crt] .crt {
    scanlines, a softer and warmer vignette, and a smaller brightness boost. A
    starting point to adjust by eye. */
 html:not(.dark) .crt-scanlines {
+  /* On the cream page a grey "light" line would darken it, so only the dark
+     lines are drawn, and a bit stronger than on dark to make up for them. */
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.88) 0px 1px,
+    transparent 1px 2px
+  );
   opacity: calc(var(--crt, 0) * 0.16);
 }
 html:not(.dark) .crt-grade {
