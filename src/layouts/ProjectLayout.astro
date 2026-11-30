@@ -459,6 +459,46 @@ const actions: NavAction[] = [
     .article-body :global(.ping-section--approach::after) {
       left: min(-276px, calc(348px - 50vw));
       right: calc(-1 * max(0px, 50vw - 648px));
+
+      /* Where the side nav starts and where the article starts, measured from
+         the grid's own left edge (the same sums as the offsets above, just from
+         the other side): the nav column plus its gap is 300px wide, so these are
+         always 300px apart. The dots are fully faded out at the nav's left edge
+         and fully visible again at the article's left edge, so they dissolve
+         across the side nav instead of running behind its labels. The right side
+         and the top/bottom keep the plain fades. */
+      --nav-x: max(0px, calc(50vw - 648px));
+      --article-x: max(276px, calc(50vw - 348px));
+      mask-image:
+        linear-gradient(
+          to right,
+          transparent var(--nav-x),
+          rgba(0, 0, 0, 1) var(--article-x),
+          rgba(0, 0, 0, 1) 90%,
+          transparent 100%
+        ),
+        linear-gradient(
+          to bottom,
+          transparent 0,
+          rgba(0, 0, 0, 1) 60px,
+          rgba(0, 0, 0, 1) calc(100% - 60px),
+          transparent 100%
+        );
+      -webkit-mask-image:
+        linear-gradient(
+          to right,
+          transparent var(--nav-x),
+          rgba(0, 0, 0, 1) var(--article-x),
+          rgba(0, 0, 0, 1) 90%,
+          transparent 100%
+        ),
+        linear-gradient(
+          to bottom,
+          transparent 0,
+          rgba(0, 0, 0, 1) 60px,
+          rgba(0, 0, 0, 1) calc(100% - 60px),
+          transparent 100%
+        );
     }
   }
 
