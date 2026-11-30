@@ -243,7 +243,7 @@ const actions: NavAction[] = [
                                breathing room in the reading flow, not
                                something that should compress on mobile.
        --ping-card-padding   — the INSET inside a bordered/gradient card
-                               (Problem/Approach/Solution) and the
+                               (Problem/Solution) and the
                                <article> wrapper's own horizontal margin.
                                This one DOES scale down on narrow screens
                                (24px mobile / 40px tablet / 60px desktop,
@@ -281,7 +281,7 @@ const actions: NavAction[] = [
      definite, non-collapsing gap around it). The first section only gets
      bottom padding, matching Figma's Intro frame using pb-[60px] instead
      of py-[60px] since there's nothing above it to pad against.
-     Problem/Approach/Solution below add their own padding-LEFT/RIGHT only
+     Problem/Solution below add their own padding-LEFT/RIGHT only
      (not the `padding` shorthand) — the shorthand would overwrite this
      rule's padding-top/-bottom outright, since both rules have equal
      specificity and the later one wins on every side it touches. Setting
@@ -338,14 +338,14 @@ const actions: NavAction[] = [
      numbered examples (it used to be two sections). Unlike the cards above it has
      no side inset: its text runs the full column width (Figma), and the examples
      below it are in the same full-width column (see .approach-rail below). Vertical padding
-     stays on the fixed --ping-section-gap. position: relative gives the ::after
+     is built from the fixed --ping-section-gap (twice it above, once below). position: relative gives the ::after
      grid layer below a containing block to size itself against. It stays
      borderless/full-bleed on purpose — the border is what marks Problem as the
      one "card" section, and adding one here would blur that distinction. No overflow: hidden here (unlike the
      original version of this rule) — the ::after grid layer below is
-     deliberately wider than this section's own box (it bleeds 40px past
-     the left/right edges), and clipping at the section boundary would
-     hide exactly that bleed. The page-level overflow-x-hidden on <body>
+     deliberately wider than this section's own box (from lg it reaches out
+     to 48px from the window's edges), and clipping at the section boundary
+     would hide exactly that bleed. The page-level overflow-x-hidden on <body>
      (BaseLayout.astro) is what stops that bleed from ever causing a
      horizontal scrollbar on narrow viewports. */
   .article-body :global(.ping-section--approach) {
@@ -390,12 +390,16 @@ const actions: NavAction[] = [
        Below lg there is no side nav and the article is the window wide minus its
        24px page padding, so the grid just bleeds out by that padding. From lg the
        page is a 260px side nav + 40px gap + the 900px article, centered in a
-       1200px content box, so the article's left edge is 50vw - 300px (at most;
-       below 1248px wide the box stops being centered and it sits at 324px). The
-       left offset needed to land 48px from the window edge is therefore
-       348px - 50vw, but never less than 276px (= 324 - 48). The right side is the
-       same sum (50vw - 648px), only when it is positive: the article already
-       sits 24px from the edge when the window is narrow. */
+       1200px content box, so the article's left edge is 50vw - 300px (below
+       1248px wide the box stops being centered and it sits at 324px instead:
+       the larger of the two). The left offset needed to land 48px from the
+       window edge is therefore 348px - 50vw, but never less than 276px
+       (= 324 - 48). The right side is the mirror image: the article's right edge
+       is 50vw + 600px, or 24px from the window when it is narrow, so landing 48px
+       from the window edge means reaching out by 50vw - 648px, and from there
+       down to 24px *inside* the article's edge (a positive `right`) when the
+       window is narrower than 1248px. That keeps both sides 48px from the
+       window at every width from lg up. */
     top: 0;
     bottom: 0;
     left: -1.5rem;
@@ -460,7 +464,7 @@ const actions: NavAction[] = [
   @media (min-width: 64rem) {
     .article-body :global(.ping-section--approach::after) {
       left: min(-276px, calc(348px - 50vw));
-      right: calc(-1 * max(0px, 50vw - 648px));
+      right: min(24px, calc(648px - 50vw));
 
       /* Where the side nav starts and where the article starts, measured from
          the grid's own left edge (the same sums as the offsets above, just from
