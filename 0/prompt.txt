@@ -1,0 +1,5 @@
+Push it to the PR
+
+---
+
+Hide the button on touch devices, and create an Issue on Github to add touch controls
