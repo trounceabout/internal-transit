@@ -1,0 +1,141 @@
+---
+// BottomNav.astro — persistent bar of context-aware actions along the bottom
+// of the viewport. Each page decides which actions it offers by passing an
+// `actions` list to BaseLayout; this component just renders them as
+// ActionButtons. The pages that shouldn't have it (start, about) pass none,
+// and BaseLayout skips rendering this component entirely.
+//
+// The bar lines up with the top nav: both use the same 1200px-ish container
+// and the same left inset (`--page-gutter`), so the first button's edge sits
+// directly under "Projects".
+//
+// `inline` is the Projects page variant: instead of being pinned to the
+// bottom of the viewport, the bar sits in the normal page flow, 80px below
+// the content above it.
+import ActionButton from "@/components/ActionButton.astro";
+
+export interface NavAction {
+  label: string;
+  // Shorter label for narrow screens.
+  shortLabel?: string;
+  // Keyboard key that triggers the action: "enter", "esc", or a single letter.
+  shortcut: string;
+  // Where the action goes. Omit it for an action that opens the lightbox
+  // (see `lightboxSrc`) instead of navigating.
+  href?: string;
+  // Opens this URL in the shared lightbox dialog as an embedded video (an
+  // iframe), instead of navigating. Used for the Projects page's "Watch
+  // walkthrough"; the page must render <Lightbox />.
+  lightboxSrc?: string;
+  // Dimmed text after the label (e.g. the next project's name).
+  detail?: string;
+  // Start out focused (filled) when the page loads.
+  autofocus?: boolean;
+  // Only show while one of these case-study sections is active (space
+  // separated ids in the DOM). Omit to always show. The case-study script
+  // toggles the `hidden` attribute as the reader scrolls.
+  sections?: string[];
+}
+
+interface Props {
+  actions: NavAction[];
+  // Render in the page flow (80px below the content) instead of fixed to the
+  // viewport bottom. Used on the Projects page.
+  inline?: boolean;
+}
+
+const { actions, inline = false } = Astro.props;
+---
+
+<!-- 24px (pb-6) of space below the buttons in both variants. The inline
+     variant has no `bottom-nav` class, so the scroll-hide script, the gradient
+     and the slide transition below never apply to it. -->
+<nav
+  aria-label="Page actions"
+  class:list={[
+    inline
+      ? "bottom-nav-inline mt-20 pb-6"
+      : "bottom-nav pointer-events-none fixed inset-x-0 bottom-0 z-40 pt-10 pb-6",
+  ]}
+>
+  <div
+    style="max-width: calc(var(--page-max) + 3rem);"
+    class="bottom-actions pointer-events-auto mx-auto flex w-full items-center gap-x-2 overflow-x-auto px-6 sm:gap-x-[var(--bottom-gap,1.5rem)] lg:pl-[calc(1.5rem+var(--page-gutter))]"
+  >
+    {
+      actions.map((action) => (
+        <ActionButton
+          label={action.label}
+          shortLabel={action.shortLabel}
+          detail={action.detail}
+          shortcut={action.shortcut}
+          href={action.href}
+          autofocus={action.autofocus}
+          data-sections={action.sections?.join(" ")}
+          data-lightbox-trigger={action.lightboxSrc ? "" : undefined}
+          data-lightbox-type={action.lightboxSrc ? "iframe" : undefined}
+          data-lightbox-src={action.lightboxSrc}
+          hidden={
+            action.sections ? !action.sections.includes("overview") : undefined
+          }
+        />
+      ))
+    }
+  </div>
+</nav>
+
+<style>
+  /* One row, never wrapping: on phones with several actions it scrolls
+     sideways instead of stacking up over the page content. */
+  .bottom-actions {
+    scrollbar-width: none;
+  }
+  /* The left inset changes between case-study sections; slide rather than jump. */
+  @media (prefers-reduced-motion: no-preference) {
+    .bottom-actions {
+      transition: padding-left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+  /* If a row is still wider than the screen, fade its right edge as a hint
+     that it scrolls. (When everything fits, the fade lands on empty padding.) */
+  @media (max-width: 39.99rem) {
+    .bottom-actions {
+      mask-image: linear-gradient(
+        to right,
+        black calc(100% - 2rem),
+        transparent
+      );
+    }
+  }
+  .bottom-actions::-webkit-scrollbar {
+    display: none;
+  }
+  /* A soft fade behind the bar so page content scrolling underneath it
+     doesn't collide with the button labels. The gradient only paints the
+     bar's own padding area; the middle of the viewport stays untouched. */
+  /* Slides down out of view while reading down the page; TopNav's scroll
+     script toggles data-hidden on both bars. The bar is inert while away, so
+     its (invisible) buttons can't be clicked or tabbed to; the keyboard
+     shortcuts still work. */
+  .bottom-nav {
+    transition:
+      transform 0.3s ease-out,
+      visibility 0.3s;
+  }
+  .bottom-nav[data-hidden] {
+    transform: translateY(100%);
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bottom-nav {
+      transition: none;
+    }
+  }
+  .bottom-nav {
+    background-image: linear-gradient(
+      to top,
+      var(--portfolio-bg) 40%,
+      transparent
+    );
+  }
+</style>

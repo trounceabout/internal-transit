@@ -4,40 +4,121 @@
 import "@/styles/global.css";
 import SpeedInsights from "@vercel/speed-insights/astro";
 import Analytics from "@vercel/analytics/astro";
-import Footer from "@/layouts/Footer.astro";
+import { ClientRouter } from "astro:transitions";
+import TopNav from "@/layouts/TopNav.astro";
+import CrtOverlay from "@/components/settings/CrtOverlay.astro";
+import BottomNav from "@/layouts/BottomNav.astro";
+import type { NavAction } from "@/layouts/BottomNav.astro";
+// Font files, imported as URLs so the preload links below point at the same
+// hashed files the stylesheet loads. Only the faces used above the fold.
+import plexMono400 from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
+import plexMono500 from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2?url";
+import plexSans from "@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url";
+
+const preloadFonts = [
+  plexMono400,
+  plexMono500,
+  plexSans,
+  "/fonts/Redaction_35-Regular.woff2",
+  "/fonts/Redaction_35-Italic.woff2",
+];
 
 interface Props {
   title: string;
   description?: string;
-  // Which nav link is the current page — controls the bold/muted styling below.
-  activeNav?: "work" | "blog";
+  // Which page layout this is. Sets `data-page` on <body>, which global.css
+  // uses to size the page column and gutter that the nav and content share.
+  page?: "home" | "case-study" | "about";
+  // Which section of the page is showing at first (case study only): sets
+  // `data-section` on <body> so the nav geometry can differ per section. The
+  // case-study script keeps it up to date as the reader scrolls.
+  section?: string;
+  // Hide the top nav (the start page has its own full-screen layout).
+  hideTopNav?: boolean;
+  // Actions for the persistent bottom bar. Omit (or pass none) for pages
+  // that shouldn't show it, like the start and about pages.
+  actions?: NavAction[];
 }
 
 // Default description used when a page doesn't supply its own.
 // Kept under 160 chars for SEO.
 const {
   title,
-  description = "Cody Keisler — product designer writing about design, craft, and the work in between.",
-  activeNav,
+  description = "Cody Keisler — product designer and design engineer in Rock Hill, SC.",
+  page,
+  section,
+  hideTopNav = false,
+  actions = [],
 } = Astro.props;
+const hasBottomNav = actions.length > 0;
+// The Projects page puts the bar in the page flow (80px under the content);
+// every other page pins it to the bottom of the viewport.
+const inlineBottomNav = hasBottomNav && page === "home";
+const fixedBottomNav = hasBottomNav && !inlineBottomNav;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Applies the dark theme before first paint so there's no flash of the
-         wrong theme. Runs unhydrated/unbundled via is:inline, in document
-         order, ahead of any stylesheet. Defaults to dark unless the visitor
-         has explicitly chosen light before. -->
+    <!-- Applies the saved theme (dark / light / system) and CRT strength before
+         first paint so there's no flash of the wrong theme. Runs
+         unhydrated/unbundled via is:inline, in document order, ahead of any
+         stylesheet. Defaults to dark unless the visitor chose light or system. -->
     <script is:inline>
       (function () {
-        var stored = localStorage.getItem("theme");
-        var isDark = stored !== "light";
-        document.documentElement.classList.toggle("dark", isDark);
+        var root = document.documentElement;
+        function read(key, fallback) {
+          try {
+            var value = localStorage.getItem(key);
+            return value === null ? fallback : value;
+          } catch (e) {
+            return fallback;
+          }
+        }
+        // Applies the saved theme and CRT strength. The same keys and defaults
+        // as src/lib/settings.ts (theme: dark, crt-strength: 50), which handles
+        // changing them later.
+        function applySettings() {
+          var theme = read("theme", "dark");
+          var isDark =
+            theme === "system"
+              ? window.matchMedia("(prefers-color-scheme: dark)").matches
+              : theme !== "light";
+          root.classList.toggle("dark", isDark);
+
+          var crt = parseInt(read("crt-strength", "50"), 10);
+          if (isNaN(crt)) crt = 50;
+          crt = Math.min(100, Math.max(0, crt));
+          root.style.setProperty("--crt", String(crt / 100));
+          root.toggleAttribute("data-crt", crt > 0);
+        }
+        applySettings();
+        // With client-side navigation, Astro swaps <html> attributes from the
+        // incoming page (which has no .dark class, --crt or data-crt), so
+        // re-apply after every swap or the page would flash light and lose
+        // the CRT effect.
+        document.addEventListener("astro:after-swap", applySettings);
       })();
     </script>
+    <!-- Client-side navigation (view transitions): page changes swap the DOM
+         instead of reloading, so the persistent nav doesn't flash. -->
+    <ClientRouter />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Start downloading the main fonts straight away instead of after the
+         stylesheet has been parsed. Fonts need `crossorigin` to be preloaded,
+         even from the same origin. -->
+    {
+      preloadFonts.map((href) => (
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          href={href}
+          crossorigin
+        />
+      ))
+    }
     <meta name="description" content={description} />
     <!-- Format: "Page Title — Cody Keisler" for inner pages.
          The em-dash separator is a common SEO/UX convention for site branding. -->
@@ -46,13 +127,6 @@ const {
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
-    <!-- RSS autodiscovery — browsers and feed readers will find this automatically -->
-    <link
-      rel="alternate"
-      type="application/rss+xml"
-      title="Blog RSS Feed"
-      href="/rss.xml"
-    />
     {
       /* Optional extra <head> content (e.g. ProjectLayout's Loom preconnect
         hints) — a plain <link>/<meta> rendered in a page's default slot
@@ -62,15 +136,49 @@ const {
     <slot name="head" />
   </head>
   <body
-    class="bg-portfolio-page flex min-h-screen flex-col overflow-x-hidden pt-16 font-mono"
+    data-page={page}
+    data-section={section}
+    class:list={[
+      "bg-portfolio-page flex min-h-screen flex-col overflow-x-hidden font-mono",
+      // Leave room so the fixed bottom bar never covers the end of the page.
+      fixedBottomNav && "pb-24",
+    ]}
   >
+    {hideTopNav ? null : <TopNav />}
+    <CrtOverlay />
     <div class="flex-1">
       <slot />
+      {inlineBottomNav ? <BottomNav actions={actions} inline /> : null}
     </div>
-    <Footer />
+    {fixedBottomNav ? <BottomNav actions={actions} /> : null}
     <script>
       import { runFadeUpStagger } from "@/lib/animations";
-      runFadeUpStagger();
+      import { initShortcuts } from "@/lib/shortcuts";
+      import { initSounds } from "@/lib/sounds";
+
+      initShortcuts();
+      initSounds();
+
+      // Switching between Projects-page previews swaps the content in place, so
+      // the router's cross-fade does the transition and the text shouldn't also
+      // fade up from nothing (that read as the preview blinking). Mark those
+      // swaps on <html> before the new page paints; global.css shows the
+      // [data-animate] elements straight away while it is set.
+      let lastPath = location.pathname;
+      document.addEventListener("astro:after-swap", () => {
+        const path = location.pathname;
+        const inPlace =
+          lastPath.startsWith("/home") && path.startsWith("/home");
+        document.documentElement.toggleAttribute("data-swap-in-place", inPlace);
+        lastPath = path;
+      });
+
+      // Runs on first load and again after every client-side navigation, so
+      // each new page's [data-animate] elements fade in.
+      document.addEventListener("astro:page-load", () => {
+        if (document.documentElement.hasAttribute("data-swap-in-place")) return;
+        runFadeUpStagger();
+      });
     </script>
     <!-- Vercel Speed Insights — tracks real user performance data -->
     <SpeedInsights />

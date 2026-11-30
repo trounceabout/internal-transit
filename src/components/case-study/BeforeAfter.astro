@@ -1,0 +1,91 @@
+---
+// BeforeAfter.astro — the Before / After screenshots (Figma "Before / After"),
+// each cropped to fit, with a mono caption underneath. The "After" label takes
+// the project color.
+//
+// With both sides it is two equal 276px-tall screenshots side by side. With only
+// `before` it is a single full-width screenshot, as in "The problem" card
+// (Figma: 780 x 300): the "After" screenshot is no longer part of the write-up
+// and lives in the gallery instead (see the `gallery` entries in the project's
+// MDX), but pass `after` again to bring the pair back.
+import LightboxImage from "@/components/case-study/LightboxImage.astro";
+
+interface Side {
+  src: string;
+  // Optional larger version for the Lightbox (see LightboxImage.astro).
+  fullSrc?: string;
+  alt: string;
+  label: string;
+  caption: string;
+}
+
+interface Props {
+  before: Side;
+  after?: Side;
+}
+
+const { before, after } = Astro.props;
+---
+
+<div class="before-after">
+  {
+    [
+      { side: before, after: false },
+      ...(after ? [{ side: after, after: true }] : []),
+    ].map(({ side, after: isAfter }) => (
+      <figure class="side">
+        <LightboxImage
+          src={side.src}
+          fullSrc={side.fullSrc}
+          alt={side.alt}
+          flat
+          ratio={after ? undefined : "780 / 300"}
+        />
+        <figcaption>
+          <span class:list={["label", isAfter && "label--after"]}>
+            {side.label}
+          </span>
+          <span>{side.caption}</span>
+        </figcaption>
+      </figure>
+    ))
+  }
+</div>
+
+<style>
+  .before-after {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  @media (min-width: 40rem) {
+    .before-after {
+      flex-direction: row;
+    }
+  }
+  .side {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  figcaption {
+    display: flex;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    text-transform: uppercase;
+    color: var(--portfolio-muted);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .label {
+    font-weight: 600;
+  }
+  .label--after {
+    color: var(--icon-color);
+  }
+</style>

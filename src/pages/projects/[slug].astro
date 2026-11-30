@@ -6,19 +6,35 @@ import { projectIconMap } from "@/lib/projectIconMap";
 // getStaticPaths tells Astro which pages to build at compile time.
 // One page is generated per project.
 export async function getStaticPaths() {
-  const projects = await getCollection("projects");
-  return projects.map((project) => ({
-    // Entries are addressed by .id (the filename) rather than .slug.
-    params: { slug: project.id },
-    props: { project },
-  }));
+  const projects = (await getCollection("projects")).sort(
+    (a, b) => a.data.order - b.data.order,
+  );
+  return projects.map((project, index) => {
+    // "Next project" wraps around to the first after the last, and "Previous
+    // project" wraps around to the last before the first.
+    const nextProject = projects[(index + 1) % projects.length];
+    const prevProject =
+      projects[(index - 1 + projects.length) % projects.length];
+    return {
+      // Entries are addressed by .id (the filename) rather than .slug.
+      params: { slug: project.id },
+      props: {
+        project,
+        next: { slug: nextProject.id, name: nextProject.data.name },
+        prev: { slug: prevProject.id, name: prevProject.data.name },
+      },
+    };
+  });
 }
 
-const { project } = Astro.props;
+const { project, next, prev } = Astro.props;
 const { Content } = await render(project);
 ---
 
 <ProjectLayout
+  slug={project.id}
+  next={next}
+  prev={prev}
   name={project.data.name}
   tagline={project.data.tagline}
   icon={projectIconMap[project.data.icon]}
@@ -31,6 +47,9 @@ const { Content } = await render(project);
   loomUrl={project.data.loomUrl}
   role={project.data.role}
   scope={project.data.scope}
+  type={project.data.type}
+  heroArt={project.data.heroArt}
+  gallery={project.data.gallery}
 >
   <Content />
 </ProjectLayout>

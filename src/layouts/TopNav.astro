@@ -1,0 +1,252 @@
+---
+// TopNav.astro — site-wide header, shown on every page except the start page.
+//
+// Left:  Projects / About. The current section is bold + ink-colored and gets
+//        aria-current="page".
+// Right: links to GitHub, Discord and LinkedIn, the settings button (it opens
+//        the popover in SettingsMenu.astro: CRT effect, button sounds, theme),
+//        and a live local date + time at the far end.
+//        The nav row sits 40px from the top of the page on every page.
+//        Each icon has a CSS tooltip (see "Tooltips" in global.css).
+//
+// The header is a normal block at the top of the page: it is NOT sticky.
+//
+// The <header> below has `transition:persist`, so its DOM survives
+// client-side navigations (no flicker, the clock keeps ticking). Because the
+// server-rendered "current" state would then go stale, a small script below
+// re-computes aria-current on every navigation.
+import { GitBranch } from "pixelarticons/react/GitBranch";
+import { User } from "pixelarticons/react/User";
+import SocialLinks from "@/components/SocialLinks.astro";
+import SettingsMenu from "@/components/settings/SettingsMenu.astro";
+import { ABOUT_HREF, PROJECTS_HREF } from "@/data/links";
+
+const pathname = Astro.url.pathname;
+const section = pathname.startsWith(ABOUT_HREF) ? "about" : "projects";
+
+const navItems = [
+  { id: "projects", label: "Projects", href: PROJECTS_HREF, Icon: GitBranch },
+  { id: "about", label: "About", href: ABOUT_HREF, Icon: User },
+];
+---
+
+<header
+  transition:persist="top-nav"
+  style="max-width: calc(var(--page-max) + 3rem);"
+  class="top-nav relative z-50 mx-auto h-20 w-full px-6 pt-[var(--nav-top)]"
+>
+  <!-- The inner row is inset by the page gutter (see "Page grid" in global.css),
+       so the nav starts at the same x as the page content, as in Figma. -->
+  <div
+    class="flex h-6 items-center justify-between gap-4 lg:pl-[var(--page-gutter)]"
+  >
+    <!-- The two groups have view-transition-names (the vt- classes, defined in
+         global.css, which also turns them off during the theme sweep) so the browser slides them
+         from their old position to their new one when a client-side
+         navigation changes the page grid (e.g. Projects → a case study).
+         Without a name, a persisted element would just jump. -->
+    <nav aria-label="Primary" class="vt-top-nav-links flex items-center gap-6">
+      {
+        navItems.map(({ id, label, href, Icon }) => (
+          <a
+            href={href}
+            tabindex="0"
+            data-nav={id}
+            aria-current={section === id ? "page" : undefined}
+            class="top-nav-item text-portfolio-muted flex items-center gap-3 font-mono text-sm"
+          >
+            <Icon width={16} height={16} />
+            <span>{label}</span>
+          </a>
+        ))
+      }
+    </nav>
+
+    <!-- Right-hand group: the social icons (8px apart), the settings button and
+         the date/time, with 16px between each of those three. Inside the
+         clock, the date and the time are 8px apart. -->
+    <div class="vt-top-nav-actions flex items-center gap-4">
+      <SocialLinks class="gap-2" />
+      <SettingsMenu />
+      <!-- The two spans are filled in by the script below. min-w reserves the
+           width so the icons next to it don't shift when the text first
+           appears; justify-end keeps the right edge flush with the page edge as
+           the digits change. Hidden on phones, where there isn't room for it
+           beside the icons. -->
+      <time
+        data-clock
+        class="font-plex-sans text-portfolio-muted hidden min-w-[6.25rem] items-center justify-end gap-2 text-xs tabular-nums sm:flex"
+      >
+        <span data-clock-date></span>
+        <span data-clock-time></span>
+      </time>
+    </div>
+  </div>
+</header>
+
+<style>
+  /* The header is not sticky: it just sits at the top of the page and scrolls
+     away with the content. (`relative` + z-50 in the markup keeps it above the
+     case-study hero, which is pulled up underneath it.) */
+
+  /* Current page: bold + full ink color. Everything else stays muted. */
+  .top-nav-item[aria-current="page"] {
+    color: var(--portfolio-ink);
+    font-weight: 600;
+  }
+  /* The inner row's left inset changes between case-study sections (the side
+     nav is absent on the Overview); slide rather than jump. */
+  @media (prefers-reduced-motion: no-preference) {
+    .top-nav > div {
+      transition: padding-left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+  .top-nav-item:not([aria-current="page"]):hover {
+    color: var(--portfolio-ink);
+  }
+</style>
+
+<script>
+  // ─── Live clock ──────────────────────────────────────────────────────────
+  // Local date and 12-hour time, shown as two parts: "Nov 24" and "11:37 AM".
+  const dateFormat = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+  const timeFormat = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+
+  function renderClock() {
+    const now = new Date();
+    const date = dateFormat.format(now);
+    const time = timeFormat.format(now);
+    document.querySelectorAll<HTMLElement>("[data-clock]").forEach((el) => {
+      const dateEl = el.querySelector("[data-clock-date]");
+      const timeEl = el.querySelector("[data-clock-time]");
+      if (dateEl) dateEl.textContent = date;
+      if (timeEl) timeEl.textContent = time;
+    });
+  }
+
+  // Re-render exactly on each minute boundary instead of polling every
+  // second: the displayed text only changes once a minute.
+  function scheduleTick() {
+    renderClock();
+    setTimeout(scheduleTick, 60_000 - (Date.now() % 60_000));
+  }
+  scheduleTick();
+  // Also paint right after navigations, in case Astro swapped in a fresh
+  // (empty) <time> element instead of keeping the persisted one.
+  document.addEventListener("astro:page-load", renderClock);
+
+  // ─── Bottom bar: hide on scroll down, show on scroll up ──────────────────
+  // The header no longer moves (it's a normal, non-sticky element), but the
+  // fixed bottom action bar slides away while reading down the page and returns
+  // as soon as you scroll back up. It is hidden only while ALL of these hold:
+  //   - the last scroll was downward (and past the top; tiny jitters under 6px
+  //     are ignored so it doesn't flicker),
+  //   - the page isn't scrolled to the very bottom (the end of a page is where
+  //     you'd look for the actions), and
+  //   - the mouse isn't at the bottom edge of the window (moving the pointer
+  //     there slides the bar in, like a hidden dock).
+  //
+  // Scroll events can fire many times per frame, so the scroll work runs at most
+  // once per animation frame, and the DOM is only touched when the bar actually
+  // needs to change state.
+  let lastY = window.scrollY;
+  let scrolledDown = false;
+  let atPageBottom = false;
+  let pointerAtEdge = false;
+  let barHidden = false;
+  let scrollQueued = false;
+
+  // How close to the bottom edge (px) the mouse must get to bring the bar in.
+  const EDGE_ZONE = 40;
+
+  function applyBar() {
+    const hide = scrolledDown && !atPageBottom && !pointerAtEdge;
+    if (hide === barHidden) return;
+    barHidden = hide;
+    document
+      .querySelectorAll<HTMLElement>(".bottom-nav")
+      .forEach((bar) => bar.toggleAttribute("data-hidden", hide));
+  }
+
+  function updateBottomBar() {
+    scrollQueued = false;
+    const y = window.scrollY;
+    atPageBottom =
+      window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+    if (Math.abs(y - lastY) >= 6) {
+      scrolledDown = y > lastY && y > 120;
+      lastY = y;
+    }
+    applyBar();
+  }
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (scrollQueued) return;
+      scrollQueued = true;
+      requestAnimationFrame(updateBottomBar);
+    },
+    { passive: true },
+  );
+
+  // Mouse at the bottom edge: slide the bar in; moving back up and away lets it
+  // go again. While it's showing, the "edge" grows to cover the bar itself, so
+  // moving up to click a button doesn't hide it from under the pointer. Mouse
+  // only (touch has no hover).
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      if (event.pointerType !== "mouse") return;
+      const zone = pointerAtEdge
+        ? (document.querySelector<HTMLElement>(".bottom-nav")?.offsetHeight ??
+          EDGE_ZONE)
+        : EDGE_ZONE;
+      const inZone = event.clientY >= window.innerHeight - zone;
+      if (inZone === pointerAtEdge) return;
+      pointerAtEdge = inZone;
+      applyBar();
+    },
+    { passive: true },
+  );
+
+  // Each page renders its own bottom bar, visible to start with, so the
+  // tracked state starts over after every navigation.
+  document.addEventListener("astro:page-load", () => {
+    lastY = window.scrollY;
+    scrolledDown = false;
+    pointerAtEdge = false;
+    atPageBottom =
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 4;
+    barHidden = false;
+    // A scroll check can run between the page swap and this event and mark the
+    // new page's bar hidden; start it visible again so it matches the state
+    // above (otherwise the cached state and the DOM disagree and it stays hidden).
+    document
+      .querySelectorAll<HTMLElement>(".bottom-nav")
+      .forEach((bar) => bar.removeAttribute("data-hidden"));
+  });
+
+  // ─── Active nav item ─────────────────────────────────────────────────────
+  // Runs on first load and after every client-side navigation.
+  document.addEventListener("astro:page-load", () => {
+    const current = location.pathname.startsWith("/about")
+      ? "about"
+      : "projects";
+    document.querySelectorAll<HTMLElement>("[data-nav]").forEach((el) => {
+      if (el.dataset.nav === current) {
+        el.setAttribute("aria-current", "page");
+      } else {
+        el.removeAttribute("aria-current");
+      }
+    });
+  });
+</script>

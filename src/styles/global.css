@@ -5,6 +5,7 @@
 
 /* IBM Plex Mono — portfolio body/UI font, via @fontsource */
 @import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 @import "@fontsource/ibm-plex-mono/600.css";
 
 /* IBM Plex Sans — portfolio long-form/label font (bio copy, section labels, footer).
@@ -80,37 +81,12 @@
        taglines, footer copy, the nav breadcrumb badge, and footnotes. */
   --color-portfolio-muted: var(--portfolio-muted);
   --color-portfolio-accent: var(--portfolio-accent);
-
-  /* Blog category tag colors — each a light/dark pair (see :root/.dark)
-       plus a hover variant, replacing categoryConfig.ts's old raw Tailwind
-       palette classes (which used the same shade in both themes and, per a
-       contrast audit, failed WCAG AA in at least one theme for all 8). */
-  --color-portfolio-category-design: var(--portfolio-category-design);
-  --color-portfolio-category-design-hover: var(
-    --portfolio-category-design-hover
-  );
-  --color-portfolio-category-philosophy: var(--portfolio-category-philosophy);
-  --color-portfolio-category-philosophy-hover: var(
-    --portfolio-category-philosophy-hover
-  );
-  --color-portfolio-category-craft: var(--portfolio-category-craft);
-  --color-portfolio-category-craft-hover: var(--portfolio-category-craft-hover);
-  --color-portfolio-category-creativity: var(--portfolio-category-creativity);
-  --color-portfolio-category-creativity-hover: var(
-    --portfolio-category-creativity-hover
-  );
-  --color-portfolio-category-culture: var(--portfolio-category-culture);
-  --color-portfolio-category-culture-hover: var(
-    --portfolio-category-culture-hover
-  );
-  --color-portfolio-category-games: var(--portfolio-category-games);
-  --color-portfolio-category-games-hover: var(--portfolio-category-games-hover);
-  --color-portfolio-category-art: var(--portfolio-category-art);
-  --color-portfolio-category-art-hover: var(--portfolio-category-art-hover);
-  --color-portfolio-category-outdoors: var(--portfolio-category-outdoors);
-  --color-portfolio-category-outdoors-hover: var(
-    --portfolio-category-outdoors-hover
-  );
+  /* Small tinted tile behind a keyboard-shortcut glyph (Enter / Esc / X / W)
+       on bottom-nav action buttons, and the active-row tint in the top nav
+       and side nav. Both are low-opacity ink tints, so they read on either
+       theme's background without needing hand-picked light/dark hex pairs. */
+  --color-portfolio-keycap: var(--portfolio-keycap);
+  --color-portfolio-nav-active: var(--portfolio-nav-active);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -141,26 +117,8 @@
   /* Deeper teal than the dark-mode accent — #40C6B0 only hits 2.02:1 on
        this light bg (fails badly); #0F7A6B computes to 5.0:1. */
   --portfolio-accent: #0f7a6b;
-
-  /* Blog category tag colors — each shifted to a shade weight from the
-       same hue family that clears 4.5:1 on this bg (the original single
-       Tailwind palette shade, shared with dark mode, failed here). */
-  --portfolio-category-design: #4338ca;
-  --portfolio-category-design-hover: #3730a3;
-  --portfolio-category-philosophy: #7e22ce;
-  --portfolio-category-philosophy-hover: #6b21a8;
-  --portfolio-category-craft: #c2410c;
-  --portfolio-category-craft-hover: #9a3412;
-  --portfolio-category-creativity: #854d0e;
-  --portfolio-category-creativity-hover: #713f12;
-  --portfolio-category-culture: #0f766e;
-  --portfolio-category-culture-hover: #115e59;
-  --portfolio-category-games: #15803d;
-  --portfolio-category-games-hover: #166534;
-  --portfolio-category-art: #a21caf;
-  --portfolio-category-art-hover: #86198f;
-  --portfolio-category-outdoors: #b45309;
-  --portfolio-category-outdoors-hover: #92400e;
+  --portfolio-keycap: rgba(24, 24, 27, 0.1);
+  --portfolio-nav-active: rgba(24, 24, 27, 0.08);
 
   --radius: 0.625rem;
 
@@ -173,6 +131,26 @@
        deeper shadow-plus-inner-highlight combination. */
   --media-frame-shadow:
     0px 3px 6px 0px rgba(0, 0, 0, 0.2), 0px 0px 0.5px 0px rgba(0, 0, 0, 0.15);
+
+  /* The same drop-shadow recipe as --media-frame-shadow's outer layers, written
+       as a `filter` instead of a `box-shadow`. A box-shadow follows the element's
+       rectangular box, but the project "cartridge" tiles are clipped to a stepped
+       pixel shape; a drop-shadow filter on a wrapper follows that shape instead. */
+  --cartridge-shadow: drop-shadow(0px 3px 6px rgba(0, 0, 0, 0.2))
+    drop-shadow(0px 0px 0.5px rgba(0, 0, 0, 0.15));
+
+  /* Hover shadow for the Projects page's icon tiles (a box-shadow, so it is
+       only painted outside the tile). Deliberately stronger than the resting
+       cartridge shadow so it is clearly visible on hover. */
+  --tile-hover-shadow:
+    0px 5px 12px 0px rgba(0, 0, 0, 0.3), 0px 1px 3px 0px rgba(0, 0, 0, 0.22);
+
+  /* Pressed ("depressed") button elevation — the raised --media-frame-shadow
+       collapses to a tight, low shadow while a button is :active, which
+       together with the scale-down reads as the button sinking toward the
+       page. Used by ActionButton.astro. */
+  --button-shadow-pressed:
+    0px 1px 2px 0px rgba(0, 0, 0, 0.2), 0px 0px 0.5px 0px rgba(0, 0, 0, 0.15);
 
   /* Lightbox overlay backdrop — a warm near-white scrim in light mode so
        it reads against the light page behind it, vs. the dark theme's
@@ -196,6 +174,12 @@
     0px 4px 7px 0px rgba(0, 0, 0, 0.85), 0px 1px 2px 0px rgba(0, 0, 0, 0.5),
     inset 0px 0.5px 0px 0px rgba(255, 255, 255, 0.1),
     inset 0px 0px 0.5px 0px rgba(255, 255, 255, 0.3);
+  --cartridge-shadow: drop-shadow(0px 4px 7px rgba(0, 0, 0, 0.85))
+    drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.5));
+  /* A black shadow barely shows on a near-black page, so this one is larger,
+       softer and fully opaque at its core. */
+  --tile-hover-shadow:
+    0px 8px 20px 0px rgba(0, 0, 0, 1), 0px 3px 6px 0px rgba(0, 0, 0, 0.85);
   --lightbox-backdrop: rgba(24, 24, 27, 0.7);
   --section-border-color: #3c3c44;
   --portfolio-bg-gradient: linear-gradient(to bottom, #242429, #18181b);
@@ -204,23 +188,53 @@
        footnote-only token already used, since it worked well here. */
   --portfolio-muted: #bbbbbb;
   --portfolio-accent: #40c6b0;
+  --portfolio-keycap: rgba(255, 249, 242, 0.16);
+  --portfolio-nav-active: rgba(255, 249, 242, 0.12);
+  --button-shadow-pressed:
+    0px 1px 2px 0px rgba(0, 0, 0, 0.6),
+    inset 0px 0.5px 0px 0px rgba(255, 255, 255, 0.1),
+    inset 0px 0px 0.5px 0px rgba(255, 255, 255, 0.3);
+}
 
-  --portfolio-category-design: #818cf8;
-  --portfolio-category-design-hover: #a5b4fc;
-  --portfolio-category-philosophy: #c084fc;
-  --portfolio-category-philosophy-hover: #d8b4fe;
-  --portfolio-category-craft: #fb923c;
-  --portfolio-category-craft-hover: #fdba74;
-  --portfolio-category-creativity: #eab308;
-  --portfolio-category-creativity-hover: #facc15;
-  --portfolio-category-culture: #2dd4bf;
-  --portfolio-category-culture-hover: #5eead4;
-  --portfolio-category-games: #4ade80;
-  --portfolio-category-games-hover: #86efac;
-  --portfolio-category-art: #e879f9;
-  --portfolio-category-art-hover: #f0abfc;
-  --portfolio-category-outdoors: #fbbf24;
-  --portfolio-category-outdoors-hover: #fcd34d;
+/* ─── Page grid ───────────────────────────────────────────────────────────────
+   Figma lays every page out as a fixed-width column with a left gutter: the
+   top nav, the page content and the bottom action bar all start at the same x,
+   to the right of the gutter (which holds labels or a side nav).
+     --page-max     width of the column, gutter included
+     --page-gutter  space on the column's left, before the content starts
+   Each page sets these through `<body data-page="...">` (see BaseLayout). The
+   gutter only exists from the lg breakpoint up; below that, pages are a single
+   column and the gutter is 0. */
+:root {
+  --page-max: 1200px;
+  --page-gutter: 0px;
+  /* Space above the nav row inside the 80px header. The nav sits 40px from the
+     top of the page everywhere, matching the Projects page. */
+  --nav-top: 40px;
+}
+@media (min-width: 64rem) {
+  /* Home / Projects: 990px column, 176px gutter (152px label column + 24px gap). */
+  body[data-page="home"] {
+    --page-max: 990px;
+    --page-gutter: 176px;
+  }
+}
+
+@media (min-width: 64rem) {
+  /* Case study: a 1200px column. Past the Overview, a 260px side nav + 40px gap
+     fill the left gutter (300px) and the top nav starts after it; the bottom
+     action bar starts 10px further in. On the Overview there's no side nav: the
+     nav spans the full width and the action bar centers under the 900px body
+     column (150px in, plus the same 10px). Changing section animates between
+     the two (see the transitions on the nav). */
+  body[data-page="case-study"] {
+    --page-max: 1200px;
+    --page-gutter: 300px;
+    --bottom-gap: 37px;
+  }
+  body[data-page="case-study"][data-section="overview"] {
+    --page-gutter: 0px;
+  }
 }
 
 @layer base {
@@ -236,7 +250,7 @@
   }
 
   /* Shared headline treatment for every big Redaction-35 title on the site
-     (home page's "Hi, I'm Cody", blog post titles, case-study titles).
+     (home page's "Hi, I'm Cody", case-study titles).
      font-size is plain CSS, not a Tailwind arbitrary value — Tailwind v4's
      arbitrary-value parser can't handle the commas inside clamp(), even
      backslash-escaped, and silently drops the whole class instead of
@@ -253,10 +267,9 @@
     color: var(--portfolio-ink);
   }
 
-  /* Inline `code` spans (MDX backtick syntax, e.g. blog posts and case
-     studies referencing component/prop names like `Card`) — site-wide,
-     not scoped to any one layout's prose wrapper, since both BlogLayout
-     and ProjectLayout render MDX content that can contain inline code. */
+  /* Inline `code` spans (MDX backtick syntax, e.g. case studies referencing
+     component/prop names like `Card`) — site-wide, not scoped to any one
+     layout's prose wrapper. */
   code {
     font-family: var(--font-mono);
     border-radius: 4px;
@@ -288,38 +301,94 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Clicking a section in the About page's side nav glides to it instead of
+     jumping. (The case-study pages set the same for their own side nav.) */
+  html:has(body[data-page="about"]) {
+    scroll-behavior: smooth;
+  }
   [data-animate] {
     opacity: 0;
   }
+  /* Moving between two Projects-page previews (/home/ping -> /home/watchtower)
+     swaps the preview in place. The router's cross-fade already blends old into
+     new, so the new text is shown straight away instead of starting at 0 and
+     fading up again (which read as the content blinking out and back in).
+     BaseLayout sets this attribute for those swaps only. */
+  html[data-swap-in-place] [data-animate] {
+    opacity: 1;
+  }
 }
 
-/* Theme-toggle sweep, driven by the View Transitions API (see the click
-   handler in Footer.astro). The browser snapshots the page before and after
+/* Theme sweep, driven by the View Transitions API (see setTheme in
+   src/lib/theme.ts). The browser snapshots the page before and after
    the .dark class toggles into ::view-transition-old(root) and
    ::view-transition-new(root); overriding the default cross-fade with a
    clip-path keyframe reveals the new-theme screenshot as an expanding line
    sweeping across, with the old screenshot sitting untouched underneath —
    so each side of the line is already showing its correct final theme. */
-::view-transition-old(root),
-::view-transition-new(root) {
+/* Only while the theme is being toggled (theme.ts sets and clears the data
+   attribute): page navigations keep the router's default cross-fade. */
+html[data-theme-sweep-direction]::view-transition-old(root),
+html[data-theme-sweep-direction]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+html[data-theme-sweep-direction]::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+html[data-theme-sweep-direction]::view-transition-new(root) {
   z-index: 2;
 }
 
-[data-theme-sweep-direction="light"]::view-transition-new(root) {
+html[data-theme-sweep-direction="light"]::view-transition-new(root) {
   animation: theme-sweep-up 500ms ease-in-out forwards;
 }
 
-[data-theme-sweep-direction="dark"]::view-transition-new(root) {
+html[data-theme-sweep-direction="dark"]::view-transition-new(root) {
   animation: theme-sweep-down 500ms ease-in-out forwards;
+}
+
+/* The top nav's two groups have view-transition-names (so they glide when the
+   page grid changes between pages). During a theme sweep a named element would
+   be pulled out of the root snapshot and cross-fade instead of sweeping with
+   the rest of the page, so drop the names while the sweep runs. */
+html[data-theme-sweep-direction] .vt-top-nav-links,
+html[data-theme-sweep-direction] .vt-top-nav-actions,
+html[data-theme-sweep-direction] .vt-project-bar {
+  view-transition-name: none;
+}
+.vt-top-nav-links {
+  view-transition-name: top-nav-links;
+}
+.vt-top-nav-actions {
+  view-transition-name: top-nav-actions;
+}
+
+/* The Projects page's icon bar is persisted across navigations and slides to
+   show the new selection with a CSS transition. Left in the page snapshot, the
+   router's cross-fade shows the OLD snapshot of the bar (at its old position)
+   fading out over the LIVE bar sliding into place: a "double vision" of the
+   icons that then pops. Giving the bar its own layer lets us show only the live
+   one.
+
+   BaseLayout sets data-swap-in-place on <html> for Projects-to-Projects
+   navigations, which is exactly when the bar exists in both the old and new
+   page. Then the old copy is hidden and the new one isn't faded in. When the
+   bar is only on one side (arriving at or leaving the Projects page) it keeps
+   the default fade. */
+.vt-project-bar {
+  view-transition-name: project-bar;
+}
+html[data-swap-in-place]::view-transition-old(project-bar) {
+  display: none;
+}
+html[data-swap-in-place]::view-transition-new(project-bar) {
+  animation: none;
+}
+html[data-swap-in-place]::view-transition-group(project-bar) {
+  animation: none;
 }
 
 @keyframes theme-sweep-up {
@@ -351,4 +420,416 @@
   to {
     opacity: 1;
   }
+}
+
+/* ─── Tooltips ───────────────────────────────────────────────────────────────
+   A tiny CSS-only tooltip for icon-only controls (social links, settings button).
+   Add `data-tooltip="Label"` to an element and it shows a small chip below it
+   on hover and keyboard focus. No JavaScript, so it survives client-side
+   navigations and the persisted header.
+
+   - It appears after a short delay on hover (so it doesn't flash while the
+     mouse passes over) but immediately on keyboard focus.
+   - `data-tooltip-align="end"` right-aligns the chip to the element instead of
+     centering it, for controls that sit at the page edge.
+   - The chip uses inverted ink/background colors so it reads in both themes.
+   - aria-label stays on the element, so screen readers aren't affected. */
+[data-tooltip] {
+  position: relative;
+}
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 60;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 4px;
+  background-color: var(--portfolio-ink);
+  color: var(--portfolio-bg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+[data-tooltip][data-tooltip-align="end"]::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-tooltip]::after {
+    transition: opacity 0.15s ease-out;
+  }
+}
+@media (hover: hover) {
+  [data-tooltip]:hover::after {
+    opacity: 1;
+    transition-delay: 0.5s;
+  }
+}
+[data-tooltip]:focus-visible::after {
+  opacity: 1;
+}
+/* ─── Click-to-enlarge hover affordance ──────────────────────────────────────
+   Shared by every element that opens the Lightbox: LightboxImage (stills) and
+   LoopVideo (gallery loops). Moved here from LightboxImage.astro's scoped
+   <style> so both can use it. */
+.lightbox-hover-wrap {
+  display: block;
+  position: relative;
+}
+
+/* Same :focus/:focus-visible split as PillButton.astro — suppresses the
+   browser's default outline on mouse click, keeps a deliberate ring for
+   keyboard users. This element already has its own :focus-visible scrim +
+   expand-icon affordance below, so the ring is a secondary, complementary
+   cue rather than the only one. */
+.lightbox-hover-wrap:focus {
+  outline: none;
+}
+
+.lightbox-hover-wrap:focus-visible {
+  outline: 2px solid #fff9f2;
+  outline-offset: 2px;
+}
+
+/* Darkening scrim on hover/focus — same rgba(24,24,27,0.7) as the
+   Lightbox backdrop itself (see Lightbox.astro for why this stays a
+   hardcoded literal rather than the theme-conditional --portfolio-ink
+   token: it's a scrim over content, not page chrome, so it shouldn't
+   flip to a cream color in light mode). */
+.lightbox-hover-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.5rem; /* matches the img's own rounded-lg */
+  background-color: rgba(24, 24, 27, 0.7);
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
+
+.lightbox-hover-wrap:hover::after,
+.lightbox-hover-wrap:focus-visible::after {
+  opacity: 1;
+}
+
+.lightbox-hover-wrap .lightbox-expand-icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 2rem;
+  height: 2rem;
+  color: #fff9f2;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+  /* ::after (the scrim, below) is generated content, which paints after
+     all of a parent's real children by default — without this, the scrim
+     covers the icon even though the icon comes later in source order. */
+  z-index: 1;
+}
+
+.lightbox-hover-wrap:hover .lightbox-expand-icon,
+.lightbox-hover-wrap:focus-visible .lightbox-expand-icon {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-hover-wrap::after,
+  .lightbox-hover-wrap .lightbox-expand-icon {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* ─── CRT effect ──────────────────────────────────────────────────────────────
+   Layers over the whole window (CrtOverlay.astro). Every layer scales with one
+   number, --crt, from 0 (off) to 1, set on <html> from the visitor's setting.
+   Values are modelled on buttons.joshwcomeau.com. The layers sit above
+   everything, dialogs included, because it is "the screen", and let all clicks
+   through. At 0 there is no data-crt attribute and nothing is rendered: these
+   are full-window backdrop-filters, which are not free. */
+.crt {
+  display: none;
+}
+html[data-crt] .crt {
+  display: block;
+}
+.crt-filters {
+  position: absolute;
+  pointer-events: none;
+}
+.crt-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9999;
+  pointer-events: none;
+}
+/* Colour fringing. The strength is mixed inside the SVG filter itself (see
+   CrtOverlay.astro), so this layer has no opacity of its own. */
+.crt-aberration {
+  -webkit-backdrop-filter: url(#crt-aberration);
+  backdrop-filter: url(#crt-aberration);
+}
+/* Scanlines: a 1px dark line, then a 1px lighter one, up to 40% strength.
+   The original effect used `mix-blend-mode: hard-light` here, which multiplies
+   the page by the line colour. That blend mode made Safari stop delivering
+   mouse events to the page (hover, outside clicks), even in a production build
+   and with <body> isolated, so this is plain colour overlays tuned to land on
+   the same pixel values (measured against the blend on a dark page: the dark
+   rows come out ~6 levels darker and the light rows ~15 levels lighter, which
+   is what gives the lines their contrast). Two details matter:
+   - The "light" line is not neutral under hard-light, it brightens the page, so
+     it needs a lighter colour here, not transparent.
+   - Black at a low alpha, not a near-black colour: on a dark page a near-black
+     overlay is as light as the page and would barely show. */
+.crt-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.4) 0px 1px,
+    rgb(146 155 163 / 0.75) 1px 2px
+  );
+  opacity: calc(var(--crt, 0) * 0.4);
+}
+/* A slight boost to saturation, contrast and brightness. */
+.crt-grade {
+  --saturate: calc(1 + var(--crt, 0) * 0.2);
+  --contrast: calc(1 + var(--crt, 0) * 0.1);
+  --brightness: calc(1 + var(--crt, 0) * 0.2);
+  -webkit-backdrop-filter: saturate(var(--saturate)) contrast(var(--contrast))
+    brightness(var(--brightness));
+  backdrop-filter: saturate(var(--saturate)) contrast(var(--contrast))
+    brightness(var(--brightness));
+}
+/* Darkened edges and corners. */
+.crt-vignette {
+  background: radial-gradient(rgba(0, 0, 0, 0) 50%, rgb(2, 3, 3) 100%);
+  opacity: var(--crt, 0);
+}
+
+/* Light theme. The values above are tuned for a dark page; on the cream one the
+   same strength turns it gray and washes it out. A gentler version: lighter
+   scanlines, a softer and warmer vignette, and a smaller brightness boost. A
+   starting point to adjust by eye. */
+html:not(.dark) .crt-scanlines {
+  /* On the cream page a grey "light" line would darken it, so only the dark
+     lines are drawn, and a bit stronger than on dark to make up for them. */
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.88) 0px 1px,
+    transparent 1px 2px
+  );
+  opacity: calc(var(--crt, 0) * 0.16);
+}
+html:not(.dark) .crt-grade {
+  --brightness: calc(1 + var(--crt, 0) * 0.04);
+}
+html:not(.dark) .crt-vignette {
+  background: radial-gradient(rgba(0, 0, 0, 0) 55%, rgb(70 52 36) 100%);
+  opacity: calc(var(--crt, 0) * 0.3);
+}
+
+/* ─── Cursors ─────────────────────────────────────────────────────────────────
+   Pixelarticons Cursors Pro (see public/cursors/NOTICE.txt). The same cursors in
+   both themes: the plain arrow is the black one ("default-dark.png") and every
+   other cursor is the white one. Each rule gives a plain url() first, then
+   image-set() for a 2x image on retina screens (Safari needs the -webkit-
+   prefix); the two numbers after each image are its hotspot (the pixel that does
+   the pointing). These are unlayered, so they win over Tailwind's cursor-*
+   classes on the same element. */
+html {
+  cursor:
+    url("/cursors/1x/default-dark.png") 6 4,
+    default;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/default-dark.png") 1x,
+        url("/cursors/2x/default-dark.png") 2x
+      )
+      6 4,
+    default;
+  cursor:
+    image-set(
+        url("/cursors/1x/default-dark.png") 1x,
+        url("/cursors/2x/default-dark.png") 2x
+      )
+      6 4,
+    default;
+}
+a[href],
+button,
+[role="button"],
+[role="radio"],
+[role="switch"],
+label,
+summary,
+select,
+.cursor-pointer {
+  cursor:
+    url("/cursors/1x/pointer.png") 12 4,
+    pointer;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/pointer.png") 1x,
+        url("/cursors/2x/pointer.png") 2x
+      )
+      12 4,
+    pointer;
+  cursor:
+    image-set(
+        url("/cursors/1x/pointer.png") 1x,
+        url("/cursors/2x/pointer.png") 2x
+      )
+      12 4,
+    pointer;
+}
+input[type="range"] {
+  cursor:
+    url("/cursors/1x/grab.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab.png") 1x,
+        url("/cursors/2x/grab.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(url("/cursors/1x/grab.png") 1x, url("/cursors/2x/grab.png") 2x) 16
+      16,
+    grab;
+}
+input[type="range"]:active {
+  cursor:
+    url("/cursors/1x/grabbing.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+input[type="range"]::-webkit-slider-thumb {
+  cursor:
+    url("/cursors/1x/grab.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab.png") 1x,
+        url("/cursors/2x/grab.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(url("/cursors/1x/grab.png") 1x, url("/cursors/2x/grab.png") 2x) 16
+      16,
+    grab;
+}
+input[type="range"]:active::-webkit-slider-thumb {
+  cursor:
+    url("/cursors/1x/grabbing.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+input[type="range"]::-moz-range-thumb {
+  cursor:
+    url("/cursors/1x/grab.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab.png") 1x,
+        url("/cursors/2x/grab.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(url("/cursors/1x/grab.png") 1x, url("/cursors/2x/grab.png") 2x) 16
+      16,
+    grab;
+}
+input[type="range"]:active::-moz-range-thumb {
+  cursor:
+    url("/cursors/1x/grabbing.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+button:disabled,
+[aria-disabled="true"] {
+  cursor:
+    url("/cursors/1x/not-allowed.png") 4 5,
+    not-allowed;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/not-allowed.png") 1x,
+        url("/cursors/2x/not-allowed.png") 2x
+      )
+      4 5,
+    not-allowed;
+  cursor:
+    image-set(
+        url("/cursors/1x/not-allowed.png") 1x,
+        url("/cursors/2x/not-allowed.png") 2x
+      )
+      4 5,
+    not-allowed;
+}
+input:not([type="range"], [type="checkbox"], [type="radio"]),
+textarea,
+[contenteditable="true"] {
+  cursor:
+    url("/cursors/1x/text.png") 16 16,
+    text;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/text.png") 1x,
+        url("/cursors/2x/text.png") 2x
+      )
+      16 16,
+    text;
+  cursor:
+    image-set(url("/cursors/1x/text.png") 1x, url("/cursors/2x/text.png") 2x) 16
+      16,
+    text;
 }

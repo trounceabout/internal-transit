@@ -1,0 +1,85 @@
+---
+// CrtOverlay.astro — the CRT screen effect: layers laid over the whole window
+// that make the site look like it is on an old monitor. Strength is one number,
+// `--crt` (0 to 1), set on <html> from the visitor's setting; the scanlines,
+// grade and vignette read it in CSS, and the colour fringing's copy of it lives
+// in the SVG filter below (`data-crt-mix`, see settings.ts) (see
+// src/lib/settings.ts and the inline script in BaseLayout). The layers' styles
+// are in global.css ("CRT effect"). With the effect off (no data-crt on
+// <html>) the layers aren't rendered at all.
+//
+// Modelled on buttons.joshwcomeau.com, which builds the same effect from
+// scanlines, a colour shift, a colour grade and a vignette.
+//
+// `transition:persist` keeps these layers across page navigations, so the
+// effect doesn't blink while a new page swaps in.
+---
+
+<div class="crt" aria-hidden="true" transition:persist="crt">
+  <!-- The colour fringing: red is shifted 1px left and blue 1px right, then the
+       three channels are put back together. How much of this shows is set by the
+       feComposite at the end of the filter, not by the layer's opacity. -->
+  <svg class="crt-filters" width="0" height="0" focusable="false">
+    <filter
+      id="crt-aberration"
+      primitiveUnits="userSpaceOnUse"
+      color-interpolation-filters="sRGB"
+    >
+      <feColorMatrix
+        in="SourceGraphic"
+        type="matrix"
+        values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+        result="red"></feColorMatrix>
+      <feOffset in="red" dx="-1" dy="0" result="redShifted"></feOffset>
+      <feColorMatrix
+        in="SourceGraphic"
+        type="matrix"
+        values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
+        result="green"></feColorMatrix>
+      <feColorMatrix
+        in="SourceGraphic"
+        type="matrix"
+        values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
+        result="blue"></feColorMatrix>
+      <feOffset in="blue" dx="1" dy="0" result="blueShifted"></feOffset>
+      <feBlend in="redShifted" in2="green" mode="screen" result="redGreen"
+      ></feBlend>
+      <feBlend in="redGreen" in2="blueShifted" mode="screen" result="aberrated"
+      ></feBlend>
+      <!-- How much of the fringing shows: result = k2 * fringed + k3 * original.
+           The strength (cube of --crt, so it only shows near the top of the
+           slider) is set here from script (setAberration in settings.ts) rather
+           than as layer opacity: a backdrop-filter layer that also has opacity
+           must be drawn off-screen and faded every frame, which is slow. -->
+      <feComposite
+        data-crt-mix
+        in="aberrated"
+        in2="SourceGraphic"
+        operator="arithmetic"
+        k1="0"
+        k2="0"
+        k3="1"
+        k4="0"></feComposite>
+    </filter>
+  </svg>
+  <div class="crt-layer crt-aberration"></div>
+  <div class="crt-layer crt-scanlines"></div>
+  <div class="crt-layer crt-grade"></div>
+  <div class="crt-layer crt-vignette"></div>
+</div>
+
+<script is:inline>
+  // First paint: set the fringing strength from the saved --crt (settings.ts
+  // keeps it up to date after that). Astro doesn't re-run an inline script whose
+  // text is already on the page, so this only runs on the first load.
+  (function () {
+    var s = parseFloat(
+      document.documentElement.style.getPropertyValue("--crt"),
+    );
+    var mix = document.querySelector("[data-crt-mix]");
+    if (!mix || isNaN(s)) return;
+    var m = s * s * s;
+    mix.setAttribute("k2", String(m));
+    mix.setAttribute("k3", String(1 - m));
+  })();
+</script>

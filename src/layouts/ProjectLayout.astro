@@ -1,17 +1,37 @@
 ---
 // ProjectLayout.astro — wraps an individual project's case-study page.
-// Adapted from BlogLayout.astro: swaps the date+tags meta row for a single
-// icon+eyebrow badge, and adds a Role/Scope properties row plus a Loom embed
-// (hidden until the reader opts in via "Watch the overview") that articles
-// don't have.
-import BaseLayout from "./BaseLayout.astro";
+//
+// A case study is one page made of four full-height sections the reader
+// scrolls through (no scroll snapping; the page scrolls freely):
+//   Overview     — an oversized title-slide presentation (Overview.astro)
+//   Deep dive    — the write-up: the MDX body passed in through <slot />
+//   Walkthrough  — the Loom recording (Walkthrough.astro)
+//   Gallery      — every still and loop in one grid (Gallery.astro)
+// A side nav (SubNav.astro) tracks the current section, and the bottom nav
+// swaps its actions per section. The scroll-tracking lives in
+// src/lib/caseStudy.ts.
+import BaseLayout from "@/layouts/BaseLayout.astro";
 import Lightbox from "@/components/Lightbox.astro";
-import PillButton from "@/components/case-study/PillButton.astro";
-import { Home } from "pixelarticons/react/Home";
-import { Play } from "pixelarticons/react/Play";
+import SubNav from "@/components/case-study/SubNav.astro";
+import Overview from "@/components/case-study/Overview.astro";
+import Walkthrough from "@/components/case-study/Walkthrough.astro";
+import Gallery from "@/components/case-study/Gallery.astro";
+import type { NavAction } from "@/layouts/BottomNav.astro";
 import type { ComponentType, SVGProps } from "react";
 
+interface GalleryItem {
+  kind: "image" | "video";
+  src?: string;
+  fullSrc?: string;
+  webm?: string;
+  mp4?: string;
+  alt: string;
+  label: string;
+  caption: string;
+}
+
 interface Props {
+  slug: string;
   name: string;
   tagline: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
@@ -24,9 +44,17 @@ interface Props {
   loomUrl?: string;
   role?: string;
   scope?: string;
+  type?: string;
+  heroArt?: "toasts" | "mark" | "cpu-card";
+  gallery?: GalleryItem[];
+  // The project the "Next project" action leads to (wraps around to the first).
+  next?: { slug: string; name: string };
+  // The project the "Previous project" action leads to (wraps around to the last).
+  prev?: { slug: string; name: string };
 }
 
 const {
+  slug,
   name,
   tagline,
   icon,
@@ -39,43 +67,73 @@ const {
   loomUrl,
   role,
   scope,
+  type,
+  heroArt,
+  gallery = [],
+  next,
+  prev,
 } = Astro.props;
 
-// Dek paragraph (the 24px intro copy under the headline) prefers the longer
-// `description`, falling back to the shorter home-page-list `tagline` when a
-// case study hasn't set one yet.
-const dek = description ?? tagline;
+const hasWalkthrough = Boolean(loomUrl);
+const hasGallery = gallery.length > 0;
 
-// Same split-around-a-phrase technique as BlogLayout's accentWord, but
-// colored by the project's own iconColor rather than a shared category
-// config. Applied to `tagline` (the headline text), not `dek` — the
-// headline and the intro paragraph below it are two separate strings.
-const accentIndex = accentPhrase ? tagline.indexOf(accentPhrase) : -1;
-const taglineBefore =
-  accentIndex >= 0 ? tagline.slice(0, accentIndex) : tagline;
-const taglineAfter =
-  accentIndex >= 0
-    ? tagline.slice(accentIndex + (accentPhrase?.length ?? 0))
-    : "";
+// Per-project colors as inline custom properties on the page root; global.css
+// resolves them to --icon-color / --badge-color for the active theme, and every
+// section below inherits them.
+const colorVars = {
+  ...(iconColor ? { "--icon-color-light": iconColor } : {}),
+  ...(iconColorDark ? { "--icon-color-dark": iconColorDark } : {}),
+  ...(badgeColor ? { "--badge-color-light": badgeColor } : {}),
+  ...(badgeColorDark ? { "--badge-color-dark": badgeColorDark } : {}),
+};
 
 // Loom share URLs (loom.com/share/<id>) don't render embedded — the player
-// requires the /embed/<id> path.
+// requires the /embed/<id> path. Only needed here for the preconnect hints.
 const embedSrc = loomUrl?.replace("/share/", "/embed/");
 
-// JSX/Astro only renders a variable as a component if it starts with a
-// capital letter — `icon` comes in lowercase as a prop, so it needs a
-// capitalized alias before it can be used as `<Icon />` below.
-const Icon = icon;
+// Bottom-nav actions: Previous project (Z), Next project (X) and Back (Esc, to
+// the project's home preview), the same in every section. The Overview's own "Read deep dive /
+// Watch walkthrough / View gallery" actions are buttons inside that section.
+const actions: NavAction[] = [
+  ...(prev
+    ? [
+        {
+          label: "Previous project",
+          shortLabel: "Previous",
+          detail: prev.name.replace(/^Project\s+/, ""),
+          shortcut: "z",
+          href: `/projects/${prev.slug}`,
+        },
+      ]
+    : []),
+  ...(next
+    ? [
+        {
+          label: "Next project",
+          shortLabel: "Next",
+          detail: next.name.replace(/^Project\s+/, ""),
+          shortcut: "x",
+          href: `/projects/${next.slug}`,
+        },
+      ]
+    : []),
+  { label: "Back", shortcut: "esc", href: `/home/${slug}` },
+];
 ---
 
-<BaseLayout title={name} description={tagline}>
+<BaseLayout
+  page="case-study"
+  section="overview"
+  title={name}
+  description={tagline}
+  actions={actions}
+>
   {
     /* Warms up the connection to Loom's domains as soon as the page loads,
-      instead of paying full DNS+TLS+redirect latency at the moment the
-      reader clicks "Watch the overview". Rendered into BaseLayout's named
-      "head" slot — a <link> in the default slot stays in <body> where
-      it's written, it isn't auto-hoisted to <head> the way <style>/<script>
-      tags are. */
+      instead of paying full DNS+TLS+redirect latency when the reader scrolls
+      to the walkthrough. Rendered into BaseLayout's named "head" slot — a
+      link in the default slot stays in the body where it's written, it isn't
+      auto-hoisted to the head the way style and script tags are. */
   }
   {
     embedSrc && (
@@ -85,156 +143,99 @@ const Icon = icon;
       </Fragment>
     )
   }
-  <main class="mx-auto max-w-[1120px] py-18">
-    <article class="px-6 sm:px-10 lg:px-[60px]">
-      <header data-animate class="mb-12 flex flex-col gap-8">
+
+  <div
+    data-case-study
+    style={colorVars}
+    class="mx-auto -mt-20 w-full max-w-[1248px] px-6 lg:grid lg:grid-cols-[260px_minmax(0,900px)] lg:gap-10"
+  >
+    <!-- The -mt-20 pulls this up by the header's height (h-20), so the
+         Overview starts at the very top of the page (scroll position 0), with
+         the header sitting over it. -->
+    <!-- Side nav: sticky so it stays put while the sections scroll past.
+         Hidden on narrow screens for now (small-screen pass comes later). -->
+    <!-- It fades away on the Overview, which is a full-width presentation. -->
+    <aside data-subnav-aside class="hidden lg:block">
+      <div class="sticky top-40">
+        <SubNav hasWalkthrough={hasWalkthrough} hasGallery={hasGallery} />
+      </div>
+    </aside>
+
+    <div class="min-w-0">
+      <section
+        id="overview"
+        data-section="overview"
+        class="case-section case-section--overview"
+      >
+        <Overview
+          name={name}
+          tagline={tagline}
+          accentPhrase={accentPhrase}
+          description={description ?? tagline}
+          icon={icon}
+          heroArt={heroArt}
+          type={type}
+          role={role}
+          scope={scope}
+          hasWalkthrough={hasWalkthrough}
+          hasGallery={hasGallery}
+        />
+      </section>
+
+      <section id="deep-dive" data-section="deep-dive" class="case-section">
         {
-          /* Breadcrumb: Home badge, then the project's own icon badge + eyebrow label
-            (that project badge/label markup matches the home page's Work list rows) */
+          /* The write-up. `.article-body` carries the MDX typography and the
+          .ping-section* card styles below. */
         }
-        <div class="flex items-center gap-4">
-          <a href="/" class="flex items-center gap-2">
-            <span
-              class="bg-portfolio-muted/15 flex size-7 items-center justify-center rounded-md"
-            >
-              <Home width={16} height={16} className="text-portfolio-muted" />
-            </span>
-            <span class="text-portfolio-muted font-mono text-base underline"
-              >Home</span
-            >
-          </a>
-          <span class="text-portfolio-muted">•</span>
-          <div class="flex items-center gap-2">
-            <span
-              class="flex size-7 shrink-0 items-center justify-center rounded-md"
-              style={{
-                backgroundColor: "var(--badge-color)",
-                ...(badgeColor ? { "--badge-color-light": badgeColor } : {}),
-                ...(badgeColorDark
-                  ? { "--badge-color-dark": badgeColorDark }
-                  : {}),
-              }}
-            >
-              <Icon
-                width={16}
-                height={16}
-                style={{
-                  color: "var(--icon-color)",
-                  ...(iconColor ? { "--icon-color-light": iconColor } : {}),
-                  ...(iconColorDark
-                    ? { "--icon-color-dark": iconColorDark }
-                    : {}),
-                }}
-              />
-            </span>
-            <p
-              class="text-portfolio-ink font-mono text-base tracking-[-0.18px]"
-            >
-              {name}
-            </p>
-          </div>
-        </div>
-
-        {
-          /* Headline — accentPhrase (if set) renders italicized in the project's own iconColor.
-            .portfolio-headline (global.css) is the shared big-title treatment
-            every headline on the site uses (home page, blog posts, case
-            studies), including its fluid clamp() font-size. */
-        }
-        <h1 class="portfolio-headline">
-          {taglineBefore}
-          {
-            accentIndex >= 0 && (
-              <span
-                class="italic"
-                style={{
-                  color: "var(--icon-color)",
-                  ...(iconColor ? { "--icon-color-light": iconColor } : {}),
-                  ...(iconColorDark
-                    ? { "--icon-color-dark": iconColorDark }
-                    : {}),
-                }}
-              >
-                {accentPhrase}
-              </span>
-            )
-          }
-          {taglineAfter}
-        </h1>
-      </header>
-
-      {
-        /* Body — same max-width and typography as the article template's body column */
-      }
-      <div data-animate class="flex flex-col gap-10">
-        <p class="font-plex-sans text-portfolio-ink text-2xl leading-10">
-          {dek}
-        </p>
-
-        {
-          (embedSrc || role || scope) && (
-            <div class="flex flex-col gap-10">
-              {/* Properties row: overview toggle + Role/Scope, all optional so
-                a case study can omit any of them. The toggle now opens the
-                shared Lightbox (rendered once below) instead of an inline
-                accordion — clicking it is just another lightbox trigger,
-                identified to Lightbox.astro's delegated listener the same
-                way a case-study image is (see LightboxImage.astro). */}
-              <div class="flex flex-wrap items-start gap-10">
-                {embedSrc && (
-                  <PillButton
-                    id="overview-toggle"
-                    icon={Play}
-                    label="Watch the overview"
-                    iconColor="oklch(54.6% 0.245 262.881)"
-                    background="color-mix(in oklch, oklch(54.6% 0.245 262.881) 15%, transparent)"
-                    data-lightbox-trigger
-                    data-lightbox-type="iframe"
-                    data-lightbox-src={embedSrc}
-                  />
-                )}
-
-                {role && (
-                  <div class="flex flex-col gap-1 font-mono text-sm tracking-[-0.14px]">
-                    <p class="text-portfolio-muted">Role</p>
-                    <p class="text-portfolio-ink whitespace-nowrap">{role}</p>
-                  </div>
-                )}
-
-                {scope && (
-                  <div class="flex min-w-[240px] flex-1 flex-col gap-1 font-mono text-sm tracking-[-0.14px]">
-                    <p class="text-portfolio-muted">Scope</p>
-                    <p class="text-portfolio-ink">{scope}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          )
-        }
-
-        {/* Rest of the MDX body */}
         <div
           class="article-body font-plex-sans text-portfolio-ink text-base leading-8"
         >
           <slot />
         </div>
-      </div>
-    </article>
-  </main>
+      </section>
+
+      {
+        loomUrl && (
+          <section
+            id="walkthrough"
+            data-section="walkthrough"
+            class="case-section case-section--walkthrough"
+          >
+            <Walkthrough loomUrl={loomUrl} name={name} />
+          </section>
+        )
+      }
+
+      {
+        hasGallery && (
+          <section id="gallery" data-section="gallery" class="case-section">
+            <Gallery items={gallery} />
+          </section>
+        )
+      }
+    </div>
+  </div>
 
   <Lightbox />
 </BaseLayout>
 
 <script>
   import { observeGridReveal } from "@/lib/animations";
-  observeGridReveal();
+  import { initCaseStudy } from "@/lib/caseStudy";
+
+  // Runs on first load and after every client-side navigation, so each case
+  // study you open re-binds scroll tracking, replays the Overview entrance, and
+  // animates the "Approach" dot grid.
+  document.addEventListener("astro:page-load", () => {
+    initCaseStudy();
+    observeGridReveal();
+  });
 </script>
 
 <style>
   /* MDX content comes from a separately-compiled component tree (rendered via
      <Content /> in [slug].astro), so Astro's default *scoped* styles never
-     attach to it — every rule here needs :global() or it silently does nothing.
-     Mirrors BlogLayout.astro's identical block. */
+     attach to it — every rule here needs :global() or it silently does nothing. */
   /* Two separate spacing tokens, easy to conflate but serving different
      jobs:
        --ping-section-gap   — vertical rhythm BETWEEN sections. Stays a
@@ -242,7 +243,7 @@ const Icon = icon;
                                breathing room in the reading flow, not
                                something that should compress on mobile.
        --ping-card-padding   — the INSET inside a bordered/gradient card
-                               (Problem/Approach/Solution) and the
+                               (Problem/Solution) and the
                                <article> wrapper's own horizontal margin.
                                This one DOES scale down on narrow screens
                                (24px mobile / 40px tablet / 60px desktop,
@@ -280,7 +281,7 @@ const Icon = icon;
      definite, non-collapsing gap around it). The first section only gets
      bottom padding, matching Figma's Intro frame using pb-[60px] instead
      of py-[60px] since there's nothing above it to pad against.
-     Problem/Approach/Solution below add their own padding-LEFT/RIGHT only
+     Problem/Solution below add their own padding-LEFT/RIGHT only
      (not the `padding` shorthand) — the shorthand would overwrite this
      rule's padding-top/-bottom outright, since both rules have equal
      specificity and the later one wins on every side it touches. Setting
@@ -291,49 +292,68 @@ const Icon = icon;
     padding-bottom: var(--ping-section-gap);
   }
 
-  .article-body :global(.ping-section:first-child) {
+  /* Only the intro drops its top padding (nothing above it to pad against). */
+  .article-body :global(#intro) {
     padding-top: 0;
   }
 
-  /* "The problem" gets a plain 1px stroke outline and its own left/right
-     inset (on top of the padding-top/-bottom every section already has
-     from the rule above) — the one section styled as a bordered card
-     rather than a plain full-bleed block. padding-top/-bottom here
-     re-declare --ping-section-gap (the FIXED token), not
-     --ping-card-padding (the responsive one) — using the responsive
-     variable for the vertical sides was the exact bug this replaced:
-     it made this section's vertical gap shrink along with its horizontal
-     inset on mobile, instead of staying fixed like every other section's. */
+  /* "The problem" and "The solution" are one stacked unit (Figma: a 900px column
+     of two cards). The problem card is an outlined box with its own inset (on top
+     of the padding-top/-bottom every section already has from the rule above);
+     the solution card sits directly under it, and its top corners overlap the
+     problem card's bottom by 12px.
+
+     That 12px is the corner radius. The problem card has no bottom edge of its
+     own (no bottom border, square bottom corners): its side borders just run 12px
+     down past the solution's top, so they stay visible in the little gap beside
+     the solution's rounded corners and then meet the solution's own side borders.
+     (Figma overlaps the cards by 24px with an opaque solution card hiding the
+     rest; stopping at 12px gives the same picture without needing the solution
+     to be opaque, which it can't be on a page with a gradient background.)
+
+     padding-top/-bottom re-declare --ping-section-gap (the FIXED token), not
+     --ping-card-padding (the responsive one), so the vertical gap stays fixed
+     on mobile. The bottom is 12px short of it because of the overlap, which
+     leaves the same gap (60px, less the 24px Figma overlaps) between the image
+     caption and the solution card's top. */
   .article-body :global(.ping-section--problem) {
     border: 1px solid var(--section-border-color);
-    border-radius: 0.75rem; /* 12px */
+    border-bottom: 0;
+    border-radius: 0.75rem 0.75rem 0 0; /* 12px */
     padding-top: var(--ping-section-gap);
-    padding-bottom: var(--ping-section-gap);
+    padding-bottom: calc(var(--ping-section-gap) - 0.75rem);
     padding-left: var(--ping-card-padding);
     padding-right: var(--ping-card-padding);
-    margin-top: var(--ping-card-padding);
-    margin-bottom: var(--ping-card-padding);
+    margin-top: 0;
+    margin-bottom: -0.75rem;
+  }
+  /* Inside the problem card, the text and the Before image are 32px apart.
+     (Doubling the class beats the general 40px rule for a section's children,
+     which comes later in this file.) */
+  .article-body :global(.ping-section.ping-section--problem > * + *:not(p)) {
+    margin-top: 2rem;
   }
 
-  /* "The approach" gets the same left/right inset, matching "The problem"
-     above — vertical padding stays on the fixed --ping-section-gap for
-     the same reason. position: relative gives the ::after grid layer
-     below a containing block to size itself against. Unlike "The problem",
-     this section stays borderless/full-bleed on purpose — the border is
-     what marks Problem as the one "card" section, and adding one here
-     would blur that distinction. No overflow: hidden here (unlike the
+  /* "The approach" is the section that holds the approach text AND the three
+     numbered examples (it used to be two sections). Unlike the cards above it has
+     no side inset: its text runs the full column width (Figma), and the examples
+     below it are in the same full-width column (see .approach-rail below). Vertical padding
+     is built from the fixed --ping-section-gap (twice it above, once below). position: relative gives the ::after
+     grid layer below a containing block to size itself against. It stays
+     borderless/full-bleed on purpose — the border is what marks Problem as the
+     one "card" section, and adding one here would blur that distinction. No overflow: hidden here (unlike the
      original version of this rule) — the ::after grid layer below is
-     deliberately wider than this section's own box (it bleeds 40px past
-     the left/right edges), and clipping at the section boundary would
-     hide exactly that bleed. The page-level overflow-x-hidden on <body>
+     deliberately wider than this section's own box (from lg it reaches out
+     to 48px from the window's edges), and clipping at the section boundary
+     would hide exactly that bleed. The page-level overflow-x-hidden on <body>
      (BaseLayout.astro) is what stops that bleed from ever causing a
      horizontal scrollbar on narrow viewports. */
   .article-body :global(.ping-section--approach) {
     position: relative;
-    padding-top: var(--ping-section-gap);
+    /* Twice the usual gap above it, to set the section off from the solution
+       card. */
+    padding-top: calc(var(--ping-section-gap) * 2);
     padding-bottom: var(--ping-section-gap);
-    padding-left: var(--ping-card-padding);
-    padding-right: var(--ping-card-padding);
   }
 
   /* Decorative dot-grid background for "The approach". A single tiled
@@ -359,14 +379,31 @@ const Icon = icon;
   .article-body :global(.ping-section--approach::after) {
     content: "";
     position: absolute;
-    /* Bleeds the grid 40px past the section's own left/right edges (top/bottom
-       stay flush) so it reads as wider than the text column above it, similar
-       to aphera.co's reference. This section has no overflow: hidden of its
-       own (unlike "The problem"/"The solution") specifically so this bleed
-       isn't clipped — the page-level overflow-x-hidden on <body>
-       (BaseLayout.astro) is what stops it from ever causing a horizontal
-       scrollbar on narrow viewports instead. */
-    inset: 0 -40px;
+    /* The grid covers the whole section (approach text and the three examples,
+       top to bottom) and reaches out sideways to 48px from the window's edges,
+       well past the 900px text column and behind the side nav (Figma: 1344px
+       wide on a 1440px page). This section has no overflow: hidden of its own
+       (unlike "The problem"/"The solution") specifically so this bleed isn't
+       clipped — the page-level overflow-x-hidden on <body> (BaseLayout.astro) is
+       what stops it from ever causing a horizontal scrollbar.
+
+       Below lg there is no side nav and the article is the window wide minus its
+       24px page padding, so the grid just bleeds out by that padding. From lg the
+       page is a 260px side nav + 40px gap + the 900px article, centered in a
+       1200px content box, so the article's left edge is 50vw - 300px (below
+       1248px wide the box stops being centered and it sits at 324px instead:
+       the larger of the two). The left offset needed to land 48px from the
+       window edge is therefore 348px - 50vw, but never less than 276px
+       (= 324 - 48). The right side is the mirror image: the article's right edge
+       is 50vw + 600px, or 24px from the window when it is narrow, so landing 48px
+       from the window edge means reaching out by 50vw - 648px, and from there
+       down to 24px *inside* the article's edge (a positive `right`) when the
+       window is narrower than 1248px. That keeps both sides 48px from the
+       window at every width from lg up. */
+    top: 0;
+    bottom: 0;
+    left: -1.5rem;
+    right: -1.5rem;
     /* "1px, transparent 1px" (not "0, transparent 1px") is what makes a
        crisp dot instead of a soft blurred blob — the color stays solid from
        center out to the 1px radius, then cuts hard to transparent at that
@@ -377,8 +414,10 @@ const Icon = icon;
       transparent 1px
     );
     background-size: 24px 24px;
-    /* Fades the grid out near all four edges instead of cutting off hard
-       — two gradients (one per axis) multiplied together via
+    /* Fades the grid out near all four edges instead of cutting off hard. The
+       side fades are 10% of the width, but top and bottom are a fixed 60px: the
+       section is now thousands of pixels tall and 10% of that would be a very
+       long fade. It is two gradients (one per axis) multiplied together via
        mask-composite: intersect, so a point only stays fully opaque where
        BOTH the horizontal and vertical fade are opaque (i.e. away from
        every edge at once). -webkit- variants are Safari's still-required
@@ -395,9 +434,9 @@ const Icon = icon;
       ),
       linear-gradient(
         to bottom,
-        transparent 0%,
-        rgba(0, 0, 0, 1) 10%,
-        rgba(0, 0, 0, 1) 90%,
+        transparent 0,
+        rgba(0, 0, 0, 1) 60px,
+        rgba(0, 0, 0, 1) calc(100% - 60px),
         transparent 100%
       );
     mask-composite: intersect;
@@ -411,15 +450,62 @@ const Icon = icon;
       ),
       linear-gradient(
         to bottom,
-        transparent 0%,
-        rgba(0, 0, 0, 1) 10%,
-        rgba(0, 0, 0, 1) 90%,
+        transparent 0,
+        rgba(0, 0, 0, 1) 60px,
+        rgba(0, 0, 0, 1) calc(100% - 60px),
         transparent 100%
       );
     -webkit-mask-composite: source-in;
     pointer-events: none;
     z-index: -1;
     opacity: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .article-body :global(.ping-section--approach::after) {
+      left: min(-276px, calc(348px - 50vw));
+      right: min(24px, calc(648px - 50vw));
+
+      /* Where the side nav starts and where the article starts, measured from
+         the grid's own left edge (the same sums as the offsets above, just from
+         the other side): the nav column plus its gap is 300px wide, so these are
+         always 300px apart. The dots are fully faded out at the nav's left edge
+         and fully visible again at the article's left edge, so they dissolve
+         across the side nav instead of running behind its labels. The right side
+         and the top/bottom keep the plain fades. */
+      --nav-x: max(0px, calc(50vw - 648px));
+      --article-x: max(276px, calc(50vw - 348px));
+      mask-image:
+        linear-gradient(
+          to right,
+          transparent var(--nav-x),
+          rgba(0, 0, 0, 1) var(--article-x),
+          rgba(0, 0, 0, 1) 90%,
+          transparent 100%
+        ),
+        linear-gradient(
+          to bottom,
+          transparent 0,
+          rgba(0, 0, 0, 1) 60px,
+          rgba(0, 0, 0, 1) calc(100% - 60px),
+          transparent 100%
+        );
+      -webkit-mask-image:
+        linear-gradient(
+          to right,
+          transparent var(--nav-x),
+          rgba(0, 0, 0, 1) var(--article-x),
+          rgba(0, 0, 0, 1) 90%,
+          transparent 100%
+        ),
+        linear-gradient(
+          to bottom,
+          transparent 0,
+          rgba(0, 0, 0, 1) 60px,
+          rgba(0, 0, 0, 1) calc(100% - 60px),
+          transparent 100%
+        );
+    }
   }
 
   .article-body :global(.ping-section--approach.grid-active::after) {
@@ -440,8 +526,10 @@ const Icon = icon;
     padding-bottom: var(--ping-section-gap);
     padding-left: var(--ping-card-padding);
     padding-right: var(--ping-card-padding);
-    margin-top: var(--ping-card-padding);
-    margin-bottom: var(--ping-card-padding);
+    /* Sits flush under the problem card (see above); nothing below it but the
+       approach section's own top padding. */
+    margin-top: 0;
+    margin-bottom: 0;
     border: 1px solid color-mix(in oklch, var(--icon-color) 50%, transparent);
     background: linear-gradient(
       0deg,
@@ -461,7 +549,7 @@ const Icon = icon;
 
   .article-body :global(h2) {
     font-family: var(--font-plex-sans);
-    font-weight: 500;
+    font-weight: 600; /* Figma "Article/Heading": SemiBold */
     font-size: 1.5rem; /* 24px */
     line-height: 2.5rem; /* 40px */
     color: var(--portfolio-ink);
@@ -498,5 +586,146 @@ const Icon = icon;
     text-decoration: underline;
     text-decoration-skip-ink: none;
     text-underline-position: from-font;
+  }
+
+  /* ─── Case-study page: full-height sections ──────────────────────────────── */
+  /* Each section is at least one screen tall, but there is no scroll snapping:
+     the page scrolls freely, so a light touch of the wheel in the Overview no
+     longer throws you a whole section down, scrolling back up from the
+     Walkthrough lands where you'd expect, and the Postscript at the end of the
+     deep dive can be read. (A `mandatory` snap on sections taller than the
+     screen made all three of those go wrong.) Smooth scrolling stays, so the
+     side nav's anchor links glide instead of jumping. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:has([data-case-study])) {
+      scroll-behavior: smooth;
+    }
+    /* Hidden until the Overview entrance animation (lib/caseStudy.ts) reveals
+       them, so they don't flash visible first. */
+    :global([data-ov]) {
+      opacity: 0;
+    }
+  }
+  .case-section {
+    min-height: 100dvh;
+    /* Top: room for the header that the page pulls under it. Bottom: room for
+       the fixed action bar. */
+    padding-top: 8.5rem;
+    padding-bottom: 8rem;
+  }
+  /* From lg, content starts 160px down (Figma: 56px page padding + the 24px
+     header row + 80px gap); the side nav is pinned at the same line. */
+  @media (min-width: 64rem) {
+    .case-section {
+      padding-top: 10rem;
+    }
+  }
+  /* The walkthrough is just a video, so it doesn't need to fill the screen like
+     the other sections do: let it be as tall as its content. */
+  .case-section--walkthrough {
+    min-height: 0;
+  }
+
+  /* The Overview is a full-width title slide, not part of the 900px reading
+     column: from lg it stretches back across the side-nav gutter (the 300px
+     margin cancels the grid's first column + gap) and centers its content in
+     the full 1200px. Its content starts 160px down, as in Figma (56px page
+     padding + 104px under the header row). */
+  .case-section--overview {
+    padding-top: 8rem;
+    padding-bottom: 8rem;
+  }
+  @media (min-width: 64rem) {
+    .case-section--overview {
+      /* Reach back over the side-nav gutter (260px column + 40px gap = 300px) and
+         span the whole container: this section's own column plus that 300px.
+         That is the full 1200px when the window is wide, and shrinks with the
+         window below that. (A fixed 1200px made the slide wider than the window
+         between 1024 and ~1250px, clipping the headline off the right edge.) */
+      width: calc(100% + 300px);
+      margin-left: -300px;
+      padding-top: 160px;
+    }
+  }
+  /* Short laptop windows: pull the content up so the whole slide still fits. */
+  @media (min-width: 64rem) and (max-height: 900px) {
+    .case-section--overview {
+      padding-top: 112px;
+    }
+  }
+
+  /* The side nav only belongs to the sections after the Overview: fade it out
+     (and make it inert) while the Overview is showing. */
+  [data-subnav-aside] {
+    transition:
+      opacity 0.3s ease-out,
+      visibility 0.3s;
+  }
+  :global(body[data-section="overview"]) [data-subnav-aside] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Jumping to a sub-item (e.g. #approach) shouldn't tuck it under the header. */
+  .article-body :global([id]) {
+    scroll-margin-top: 6rem;
+  }
+
+  /* ─── Deep dive: intro ─────────────────────────────────────────────────── */
+  /* The opening paragraph is a larger lead-in (Figma "Article/Description":
+     Plex Sans Regular 24/40). The intro's blocks sit 28px apart. */
+  .article-body :global(#intro > p:first-child) {
+    font-size: 1.5rem; /* 24px */
+    line-height: 2.5rem; /* 40px */
+    font-weight: 400;
+    color: var(--portfolio-ink);
+  }
+  /* Figma's hero screenshot is a fixed 1440:882 crop. */
+  .article-body :global(#intro .lightbox-hover-wrap img) {
+    aspect-ratio: 1440 / 882;
+    object-fit: cover;
+    object-position: top;
+  }
+  .article-body :global(#intro > * + *) {
+    margin-top: 1.75rem; /* 28px */
+  }
+
+  /* ─── Deep dive: Before / After ────────────────────────────────────────── */
+  .article-body :global(.before-after) {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  @media (min-width: 40rem) {
+    .article-body :global(.before-after) {
+      flex-direction: row;
+    }
+  }
+
+  /* ─── Deep dive: the approach's numbered examples ─────────────────────── */
+  /* The three "From X to Y" examples sit 60px below the approach text, in the
+     same full-width column (the new Figma draws a thin vertical line down their
+     left edge, inset 40px; we left that out). Each example is its title row and
+     description, then its media 32px below (the numbers 01, 02, ... come from a
+     CSS counter, reset on .article-body below). Examples are 80px apart: 40px of
+     padding on each side of the join, none above the first or below the last. */
+  .article-body {
+    counter-reset: feature;
+  }
+  .article-body :global(.ping-section--approach > .approach-rail) {
+    margin-top: 3.75rem; /* 60px */
+  }
+  .article-body :global(.approach-feature) {
+    padding-block: 2.5rem; /* 40px */
+  }
+  .article-body :global(.approach-feature:first-child) {
+    padding-top: 0;
+  }
+  .article-body :global(.approach-feature:last-child) {
+    padding-bottom: 0;
+  }
+  .article-body :global(.approach-feature > * + *) {
+    margin-top: 2rem; /* 32px */
   }
 </style>
