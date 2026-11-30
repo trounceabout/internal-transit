@@ -1,0 +1,80 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M8MWV60CHHXTPK4JCW1CMRGQ",
+  "session_id": "c1fe89f6-bb3d-4899-aad4-51085ef6dc0b",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-30T00:14:33.786313Z",
+  "branch": "feat/crt-and-sounds",
+  "checkpoints_count": 3,
+  "files_touched": [
+    "public/cursors/1x/default-dark.png",
+    "public/cursors/1x/default.png",
+    "public/cursors/1x/grab-dark.png",
+    "public/cursors/1x/grab.png",
+    "public/cursors/1x/grabbing-dark.png",
+    "public/cursors/1x/grabbing.png",
+    "public/cursors/1x/not-allowed-dark.png",
+    "public/cursors/1x/not-allowed.png",
+    "public/cursors/1x/pointer-dark.png",
+    "public/cursors/1x/pointer.png",
+    "public/cursors/1x/text.png",
+    "public/cursors/2x/default-dark.png",
+    "public/cursors/2x/default.png",
+    "public/cursors/2x/grab-dark.png",
+    "public/cursors/2x/grab.png",
+    "public/cursors/2x/grabbing-dark.png",
+    "public/cursors/2x/grabbing.png",
+    "public/cursors/2x/not-allowed-dark.png",
+    "public/cursors/2x/not-allowed.png",
+    "public/cursors/2x/pointer-dark.png",
+    "public/cursors/2x/pointer.png",
+    "public/cursors/2x/text.png",
+    "public/cursors/NOTICE.txt",
+    "src/components/settings/SettingsMenu.astro",
+    "src/styles/global.css"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-sonnet-5-5",
+  "turn_id": "38875c0c7f58",
+  "checkpoint_transcript_start": 8131,
+  "transcript_lines_at_start": 8131,
+  "compact_transcript_start": 868,
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 27166,
+    "cache_read_tokens": 5117752,
+    "output_tokens": 14467,
+    "api_call_count": 19
+  },
+  "session_metrics": {
+    "turn_count": 72
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-11-30T00:14:32.120256Z",
+    "agent_lines": 394,
+    "agent_removed": 18,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 394,
+    "total_lines_changed": 412,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 159,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        ".claude/launch.json": 29,
+        ".claude/scheduled_tasks.lock": 1,
+        ".claude/settings.json": 90,
+        ".claude/settings.local.json": 19,
+        ".conductor/settings.local.toml": 20
+      }
+    }
+  ]
+}

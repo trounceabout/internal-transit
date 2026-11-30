@@ -1,0 +1,50 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M8MWV60CHHXTPK4JCW1CMRGQ",
+  "strategy": "manual-commit",
+  "branch": "feat/crt-and-sounds",
+  "checkpoints_count": 3,
+  "files_touched": [
+    "public/cursors/1x/default-dark.png",
+    "public/cursors/1x/default.png",
+    "public/cursors/1x/grab-dark.png",
+    "public/cursors/1x/grab.png",
+    "public/cursors/1x/grabbing-dark.png",
+    "public/cursors/1x/grabbing.png",
+    "public/cursors/1x/not-allowed-dark.png",
+    "public/cursors/1x/not-allowed.png",
+    "public/cursors/1x/pointer-dark.png",
+    "public/cursors/1x/pointer.png",
+    "public/cursors/1x/text.png",
+    "public/cursors/2x/default-dark.png",
+    "public/cursors/2x/default.png",
+    "public/cursors/2x/grab-dark.png",
+    "public/cursors/2x/grab.png",
+    "public/cursors/2x/grabbing-dark.png",
+    "public/cursors/2x/grabbing.png",
+    "public/cursors/2x/not-allowed-dark.png",
+    "public/cursors/2x/not-allowed.png",
+    "public/cursors/2x/pointer-dark.png",
+    "public/cursors/2x/pointer.png",
+    "public/cursors/2x/text.png",
+    "public/cursors/NOTICE.txt",
+    "src/components/settings/SettingsMenu.astro",
+    "src/styles/global.css"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 27166,
+    "cache_read_tokens": 5117752,
+    "output_tokens": 14467,
+    "api_call_count": 19
+  }
+}
