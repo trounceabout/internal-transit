@@ -337,7 +337,7 @@ const actions: NavAction[] = [
   /* "The approach" is the section that holds the approach text AND the three
      numbered examples (it used to be two sections). Unlike the cards above it has
      no side inset: its text runs the full column width (Figma), and the examples
-     hang off a thin vertical line (see .approach-rail below). Vertical padding
+     below it are in the same full-width column (see .approach-rail below). Vertical padding
      stays on the fixed --ping-section-gap. position: relative gives the ::after
      grid layer below a containing block to size itself against. It stays
      borderless/full-bleed on purpose — the border is what marks Problem as the
@@ -698,25 +698,17 @@ const actions: NavAction[] = [
   }
 
   /* ─── Deep dive: the approach's numbered examples ─────────────────────── */
-  /* The three "From X to Y" examples sit on a thin vertical line (the project
-     color at 30%), inset 40px from it (24px on phones), 60px below the approach
-     text. Each example is its title row and description, then its media 32px
-     below (the numbers 01, 02, ... come from a CSS counter, reset on
-     .article-body below). Examples are 80px apart: 40px of padding on each side
-     of the join, none above the first or below the last. */
+  /* The three "From X to Y" examples sit 60px below the approach text, in the
+     same full-width column (the new Figma draws a thin vertical line down their
+     left edge, inset 40px; we left that out). Each example is its title row and
+     description, then its media 32px below (the numbers 01, 02, ... come from a
+     CSS counter, reset on .article-body below). Examples are 80px apart: 40px of
+     padding on each side of the join, none above the first or below the last. */
   .article-body {
     counter-reset: feature;
   }
   .article-body :global(.ping-section--approach > .approach-rail) {
     margin-top: 3.75rem; /* 60px */
-    padding-left: 1.5rem;
-    border-left: 1px solid
-      color-mix(in oklch, var(--icon-color) 30%, transparent);
-  }
-  @media (min-width: 40rem) {
-    .article-body :global(.ping-section--approach > .approach-rail) {
-      padding-left: 2.5rem; /* 40px */
-    }
   }
   .article-body :global(.approach-feature) {
     padding-block: 2.5rem; /* 40px */
