@@ -1,0 +1,1 @@
+Small change: the asteroids should be solid. That's not to say they should be light colored, just that they should be filled with the same color as the backdrop so that the starts don't show through them
