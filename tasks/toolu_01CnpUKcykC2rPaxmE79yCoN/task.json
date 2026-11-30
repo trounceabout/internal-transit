@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01CnpUKcykC2rPaxmE79yCoN",
+  "agent_id": "a83326500406961c2",
+  "subagent_type": "pr-review-toolkit:code-reviewer",
+  "task_description": "Review Asteroids PR #89",
+  "token_usage": {
+    "input_tokens": 20,
+    "cache_creation_tokens": 121739,
+    "cache_read_tokens": 884949,
+    "output_tokens": 16424,
+    "api_call_count": 10
+  },
+  "started_at": "2026-11-29T21:48:11.51647-05:00",
+  "completed_at": "2026-11-29T21:51:17.83732-05:00"
+}
