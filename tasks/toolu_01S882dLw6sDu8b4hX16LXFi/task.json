@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01S882dLw6sDu8b4hX16LXFi",
+  "agent_id": "a223774e5155ec334",
+  "subagent_type": "pr-review-toolkit:code-reviewer",
+  "task_description": "Review PR 87 layout changes",
+  "token_usage": {
+    "input_tokens": 18,
+    "cache_creation_tokens": 110994,
+    "cache_read_tokens": 711220,
+    "output_tokens": 15899,
+    "api_call_count": 9
+  },
+  "started_at": "2026-11-29T20:53:46.490861-05:00",
+  "completed_at": "2026-11-29T20:56:35.510743-05:00"
+}
