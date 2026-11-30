@@ -585,9 +585,11 @@ html[data-crt] .crt {
   backdrop-filter: url(#crt-aberration);
 }
 /* Scanlines: 1px dark, 1px light, up to 30% strength, with the hard-light blend
-   from the original effect. Blends are only safe here because <body> is its own
-   isolated stacking context (above): without that, in Safari this layer made
-   the page stop receiving mouse events. */
+   from the original effect (it multiplies the page by the line colour, so dark
+   lines darken what is under them). <body> is isolated (above) so the blend
+   only composites against the page. Note: in the Astro dev server (not in a
+   production build) the CRT layers seemed to make Safari drop mouse events;
+   test this effect on a production build. */
 .crt-scanlines {
   background: repeating-linear-gradient(
     to bottom,
