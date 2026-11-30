@@ -1,0 +1,1 @@
+They do match the og look, but the mouse event problems are back. Switching previews is still smooth
