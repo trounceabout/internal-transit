@@ -1,0 +1,1 @@
+That worked! One small other change to make: let's remove the slide effect on the theme toggle. It just looks like a glitch because of how our theme switching works
