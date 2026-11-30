@@ -367,11 +367,11 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
   }
 
   /* ─── Theme: segmented control ───────────────────────────────────────── */
-  /* The selected "pill" is one shared element (::before) that slides between
-     options instead of each button painting its own background. --i is the
-     selected option's index (0-2), read from aria-checked with :has(), so the
-     script doesn't need to know about the animation at all. The three buttons
-     are equal width (flex: 1), so one step = a button's width + the 2px gap. */
+  /* The selected "pill" is one shared element (::before) positioned from the
+     selected option's index. --i (0-2) is read from aria-checked with :has().
+     The three buttons are equal width (flex: 1), so one step = a button's width
+     + the 2px gap. It deliberately doesn't animate: the theme change itself is a
+     page-wide sweep (theme.ts), and a slide on top of it looked like a glitch. */
   .settings-segments {
     --i: 0;
     position: relative;
@@ -398,11 +398,6 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     background-color: var(--portfolio-ink);
     transform: translateX(calc(var(--i) * (100% + 2px)));
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .settings-segments::before {
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-  }
   .settings-segment {
     position: relative;
     display: flex;
@@ -417,7 +412,6 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     color: var(--portfolio-muted);
     font: inherit;
     cursor: pointer;
-    transition: color 0.2s ease-out;
   }
   .settings-segment[aria-checked="true"] {
     color: var(--portfolio-bg);
