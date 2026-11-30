@@ -1,7 +1,13 @@
 ---
-// BeforeAfter.astro — the side-by-side comparison in "The approach" (Figma
-// "Before / After"): two equal 276px-tall screenshots, each cropped to fit,
-// with a mono caption underneath. The "After" label takes the project color.
+// BeforeAfter.astro — the Before / After screenshots (Figma "Before / After"),
+// each cropped to fit, with a mono caption underneath. The "After" label takes
+// the project color.
+//
+// With both sides it is two equal 276px-tall screenshots side by side. With only
+// `before` it is a single full-width screenshot, as in "The problem" card
+// (Figma: 780 x 300): the "After" screenshot is no longer part of the write-up
+// and lives in the gallery instead (see the `gallery` entries in the project's
+// MDX), but pass `after` again to bring the pair back.
 import LightboxImage from "@/components/case-study/LightboxImage.astro";
 
 interface Side {
@@ -15,7 +21,7 @@ interface Side {
 
 interface Props {
   before: Side;
-  after: Side;
+  after?: Side;
 }
 
 const { before, after } = Astro.props;
@@ -25,7 +31,7 @@ const { before, after } = Astro.props;
   {
     [
       { side: before, after: false },
-      { side: after, after: true },
+      ...(after ? [{ side: after, after: true }] : []),
     ].map(({ side, after: isAfter }) => (
       <figure class="side">
         <LightboxImage
@@ -33,6 +39,7 @@ const { before, after } = Astro.props;
           fullSrc={side.fullSrc}
           alt={side.alt}
           flat
+          ratio={after ? undefined : "780 / 300"}
         />
         <figcaption>
           <span class:list={["label", isAfter && "label--after"]}>

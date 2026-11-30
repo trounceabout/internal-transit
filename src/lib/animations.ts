@@ -76,7 +76,13 @@ export function observeGridReveal(selector = ".ping-section--approach") {
         obs.unobserve(entry.target);
       }
     },
-    { threshold: 0.2 },
+    // Fires once the top of the section is a quarter of the way up the window
+    // (the section's top edge crosses 75% of the window height) rather than
+    // when some fraction of it is visible. "The approach" is one very tall
+    // section, and a fraction of it means very different things on different
+    // windows: it can be unreachable on a short window (never fires), or just a
+    // sliver of the section's own empty top padding on a tall one.
+    { threshold: 0, rootMargin: "0px 0px -25% 0px" },
   );
 
   elements.forEach((el) => observer.observe(el));
