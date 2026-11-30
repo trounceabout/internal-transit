@@ -1,0 +1,39 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M8MZPCEKJ3GE2E1DFG7XQKS1",
+  "strategy": "manual-commit",
+  "branch": "feat/crt-and-sounds",
+  "checkpoints_count": 5,
+  "files_touched": [
+    "src/components/settings/CrtOverlay.astro",
+    "src/components/settings/SettingsMenu.astro",
+    "src/layouts/TopNav.astro",
+    "src/lib/shortcuts.ts",
+    "src/lib/sounds.ts",
+    "src/lib/theme.ts",
+    "src/styles/global.css"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 20561,
+    "cache_read_tokens": 4863529,
+    "output_tokens": 12148,
+    "api_call_count": 16,
+    "subagent_tokens": {
+      "input_tokens": 30,
+      "cache_creation_tokens": 134026,
+      "cache_read_tokens": 1492251,
+      "output_tokens": 27410,
+      "api_call_count": 15
+    }
+  }
+}

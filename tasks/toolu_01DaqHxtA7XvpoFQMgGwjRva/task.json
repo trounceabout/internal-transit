@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01DaqHxtA7XvpoFQMgGwjRva",
+  "agent_id": "afdb16254f5514109",
+  "subagent_type": "pr-review-toolkit:code-reviewer",
+  "task_description": "Review PR 86 changes",
+  "token_usage": {
+    "input_tokens": 30,
+    "cache_creation_tokens": 134026,
+    "cache_read_tokens": 1492251,
+    "output_tokens": 27410,
+    "api_call_count": 15
+  },
+  "started_at": "2026-11-29T19:57:11.901579-05:00",
+  "completed_at": "2026-11-29T20:02:09.964151-05:00"
+}
