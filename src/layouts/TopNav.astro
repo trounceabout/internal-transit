@@ -3,8 +3,9 @@
 //
 // Left:  Projects / About. The current section is bold + ink-colored and gets
 //        aria-current="page".
-// Right: links to GitHub, Discord and LinkedIn, the theme toggle (moon in dark
-//        mode, sun in light mode), and a live local date + time at the far end.
+// Right: links to GitHub, Discord and LinkedIn, the settings button (it opens
+//        the popover in SettingsMenu.astro: CRT effect, button sounds, theme),
+//        and a live local date + time at the far end.
 //        The nav row sits 40px from the top of the page on every page.
 //        Each icon has a CSS tooltip (see "Tooltips" in global.css).
 //
@@ -16,9 +17,8 @@
 // re-computes aria-current on every navigation.
 import { GitBranch } from "pixelarticons/react/GitBranch";
 import { User } from "pixelarticons/react/User";
-import { MoonStar } from "pixelarticons/react/MoonStar";
-import { Sun } from "pixelarticons/react/Sun";
 import SocialLinks from "@/components/SocialLinks.astro";
+import SettingsMenu from "@/components/settings/SettingsMenu.astro";
 import { ABOUT_HREF, PROJECTS_HREF } from "@/data/links";
 
 const pathname = Astro.url.pathname;
@@ -62,24 +62,12 @@ const navItems = [
       }
     </nav>
 
-    <!-- Right-hand group: the social icons (8px apart), the theme toggle and
+    <!-- Right-hand group: the social icons (8px apart), the settings button and
          the date/time, with 16px between each of those three. Inside the
          clock, the date and the time are 8px apart. -->
     <div class="vt-top-nav-actions flex items-center gap-4">
       <SocialLinks class="gap-2" />
-      <!-- The tooltip text comes from the .theme-toggle rules in global.css
-           (it flips with the theme, so no JS is needed to keep it in sync). -->
-      <button
-        type="button"
-        data-theme-toggle
-        data-tooltip
-        data-tooltip-align="end"
-        aria-label="Toggle light and dark theme"
-        class="theme-toggle bg-portfolio-keycap text-portfolio-ink flex size-6 cursor-pointer items-center justify-center rounded-sm"
-      >
-        <MoonStar width={16} height={16} className="hidden dark:block" />
-        <Sun width={16} height={16} className="block dark:hidden" />
-      </button>
+      <SettingsMenu />
       <!-- The two spans are filled in by the script below. min-w reserves the
            width so the icons next to it don't shift when the text first
            appears; justify-end keeps the right edge flush with the page edge as
@@ -113,28 +101,12 @@ const navItems = [
       transition: padding-left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
   }
-  .theme-toggle {
-    transition: background-color 0.2s ease-out;
-  }
-  .theme-toggle:hover {
-    background-color: color-mix(in srgb, var(--portfolio-ink) 24%, transparent);
-  }
   .top-nav-item:not([aria-current="page"]):hover {
     color: var(--portfolio-ink);
   }
 </style>
 
 <script>
-  import { toggleTheme } from "@/lib/theme";
-
-  // Event delegation: one listener on the document finds the toggle button,
-  // so it works however many times the header is re-rendered or persisted.
-  document.addEventListener("click", (event) => {
-    if ((event.target as Element).closest("[data-theme-toggle]")) {
-      toggleTheme();
-    }
-  });
-
   // ─── Live clock ──────────────────────────────────────────────────────────
   // Local date and 12-hour time, shown as two parts: "Nov 24" and "11:37 AM".
   const dateFormat = new Intl.DateTimeFormat("en-US", {

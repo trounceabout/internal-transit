@@ -22,6 +22,7 @@
     "eslint": "^10.7.0",
     "eslint-plugin-astro": "^2.1.1",
     "geist": "^1.7.0",
+    "howler": "^2.2.4",
     "lucide-react": "^1.24.0",
     "motion": "^12.42.2",
     "pixelarticons": "^2.2.0",
@@ -52,6 +53,7 @@
   "type": "module",
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
+    "@types/howler": "^2.2.13",
     "@typescript-eslint/eslint-plugin": "^8.63.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",

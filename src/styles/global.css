@@ -319,8 +319,8 @@
   }
 }
 
-/* Theme-toggle sweep, driven by the View Transitions API (see the click
-   handler in Footer.astro). The browser snapshots the page before and after
+/* Theme sweep, driven by the View Transitions API (see setTheme in
+   src/lib/theme.ts). The browser snapshots the page before and after
    the .dark class toggles into ::view-transition-old(root) and
    ::view-transition-new(root); overriding the default cross-fade with a
    clip-path keyframe reveals the new-theme screenshot as an expanding line
@@ -423,7 +423,7 @@ html[data-swap-in-place]::view-transition-group(project-bar) {
 }
 
 /* ─── Tooltips ───────────────────────────────────────────────────────────────
-   A tiny CSS-only tooltip for icon-only controls (social links, theme toggle).
+   A tiny CSS-only tooltip for icon-only controls (social links, settings button).
    Add `data-tooltip="Label"` to an element and it shows a small chip below it
    on hover and keyboard focus. No JavaScript, so it survives client-side
    navigations and the persisted header.
@@ -475,16 +475,6 @@ html[data-swap-in-place]::view-transition-group(project-bar) {
 [data-tooltip]:focus-visible::after {
   opacity: 1;
 }
-/* The theme toggle's label names what clicking will do, so it flips with the
-   theme. Written in CSS (not a data attribute) so it is correct before any
-   script runs. */
-.theme-toggle[data-tooltip]::after {
-  content: "Switch to light mode";
-}
-html:not(.dark) .theme-toggle[data-tooltip]::after {
-  content: "Switch to dark mode";
-}
-
 /* ─── Click-to-enlarge hover affordance ──────────────────────────────────────
    Shared by every element that opens the Lightbox: LightboxImage (stills) and
    LoopVideo (gallery loops). Moved here from LightboxImage.astro's scoped
@@ -555,4 +545,291 @@ html:not(.dark) .theme-toggle[data-tooltip]::after {
   .lightbox-hover-wrap .lightbox-expand-icon {
     transition-duration: 0.01ms;
   }
+}
+
+/* ─── CRT effect ──────────────────────────────────────────────────────────────
+   Layers over the whole window (CrtOverlay.astro). Every layer scales with one
+   number, --crt, from 0 (off) to 1, set on <html> from the visitor's setting.
+   Values are modelled on buttons.joshwcomeau.com. The layers sit above
+   everything, dialogs included, because it is "the screen", and let all clicks
+   through. At 0 there is no data-crt attribute and nothing is rendered: these
+   are full-window backdrop-filters, which are not free. */
+.crt {
+  display: none;
+}
+html[data-crt] .crt {
+  display: block;
+}
+.crt-filters {
+  position: absolute;
+  pointer-events: none;
+}
+.crt-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9999;
+  pointer-events: none;
+}
+/* Colour fringing. The strength is mixed inside the SVG filter itself (see
+   CrtOverlay.astro), so this layer has no opacity of its own. */
+.crt-aberration {
+  -webkit-backdrop-filter: url(#crt-aberration);
+  backdrop-filter: url(#crt-aberration);
+}
+/* Scanlines: a 1px dark line, then a 1px lighter one, up to 40% strength.
+   The original effect used `mix-blend-mode: hard-light` here, which multiplies
+   the page by the line colour. That blend mode made Safari stop delivering
+   mouse events to the page (hover, outside clicks), even in a production build
+   and with <body> isolated, so this is plain colour overlays tuned to land on
+   the same pixel values (measured against the blend on a dark page: the dark
+   rows come out ~6 levels darker and the light rows ~15 levels lighter, which
+   is what gives the lines their contrast). Two details matter:
+   - The "light" line is not neutral under hard-light, it brightens the page, so
+     it needs a lighter colour here, not transparent.
+   - Black at a low alpha, not a near-black colour: on a dark page a near-black
+     overlay is as light as the page and would barely show. */
+.crt-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.4) 0px 1px,
+    rgb(146 155 163 / 0.75) 1px 2px
+  );
+  opacity: calc(var(--crt, 0) * 0.4);
+}
+/* A slight boost to saturation, contrast and brightness. */
+.crt-grade {
+  --saturate: calc(1 + var(--crt, 0) * 0.2);
+  --contrast: calc(1 + var(--crt, 0) * 0.1);
+  --brightness: calc(1 + var(--crt, 0) * 0.2);
+  -webkit-backdrop-filter: saturate(var(--saturate)) contrast(var(--contrast))
+    brightness(var(--brightness));
+  backdrop-filter: saturate(var(--saturate)) contrast(var(--contrast))
+    brightness(var(--brightness));
+}
+/* Darkened edges and corners. */
+.crt-vignette {
+  background: radial-gradient(rgba(0, 0, 0, 0) 50%, rgb(2, 3, 3) 100%);
+  opacity: var(--crt, 0);
+}
+
+/* Light theme. The values above are tuned for a dark page; on the cream one the
+   same strength turns it gray and washes it out. A gentler version: lighter
+   scanlines, a softer and warmer vignette, and a smaller brightness boost. A
+   starting point to adjust by eye. */
+html:not(.dark) .crt-scanlines {
+  /* On the cream page a grey "light" line would darken it, so only the dark
+     lines are drawn, and a bit stronger than on dark to make up for them. */
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.88) 0px 1px,
+    transparent 1px 2px
+  );
+  opacity: calc(var(--crt, 0) * 0.16);
+}
+html:not(.dark) .crt-grade {
+  --brightness: calc(1 + var(--crt, 0) * 0.04);
+}
+html:not(.dark) .crt-vignette {
+  background: radial-gradient(rgba(0, 0, 0, 0) 55%, rgb(70 52 36) 100%);
+  opacity: calc(var(--crt, 0) * 0.3);
+}
+
+/* ─── Cursors ─────────────────────────────────────────────────────────────────
+   Pixelarticons Cursors Pro (see public/cursors/NOTICE.txt). The same cursors in
+   both themes: the plain arrow is the black one ("default-dark.png") and every
+   other cursor is the white one. Each rule gives a plain url() first, then
+   image-set() for a 2x image on retina screens (Safari needs the -webkit-
+   prefix); the two numbers after each image are its hotspot (the pixel that does
+   the pointing). These are unlayered, so they win over Tailwind's cursor-*
+   classes on the same element. */
+html {
+  cursor:
+    url("/cursors/1x/default-dark.png") 6 4,
+    default;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/default-dark.png") 1x,
+        url("/cursors/2x/default-dark.png") 2x
+      )
+      6 4,
+    default;
+  cursor:
+    image-set(
+        url("/cursors/1x/default-dark.png") 1x,
+        url("/cursors/2x/default-dark.png") 2x
+      )
+      6 4,
+    default;
+}
+a[href],
+button,
+[role="button"],
+[role="radio"],
+[role="switch"],
+label,
+summary,
+select,
+.cursor-pointer {
+  cursor:
+    url("/cursors/1x/pointer.png") 12 4,
+    pointer;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/pointer.png") 1x,
+        url("/cursors/2x/pointer.png") 2x
+      )
+      12 4,
+    pointer;
+  cursor:
+    image-set(
+        url("/cursors/1x/pointer.png") 1x,
+        url("/cursors/2x/pointer.png") 2x
+      )
+      12 4,
+    pointer;
+}
+input[type="range"] {
+  cursor:
+    url("/cursors/1x/grab.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab.png") 1x,
+        url("/cursors/2x/grab.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(url("/cursors/1x/grab.png") 1x, url("/cursors/2x/grab.png") 2x) 16
+      16,
+    grab;
+}
+input[type="range"]:active {
+  cursor:
+    url("/cursors/1x/grabbing.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+input[type="range"]::-webkit-slider-thumb {
+  cursor:
+    url("/cursors/1x/grab.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab.png") 1x,
+        url("/cursors/2x/grab.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(url("/cursors/1x/grab.png") 1x, url("/cursors/2x/grab.png") 2x) 16
+      16,
+    grab;
+}
+input[type="range"]:active::-webkit-slider-thumb {
+  cursor:
+    url("/cursors/1x/grabbing.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+input[type="range"]::-moz-range-thumb {
+  cursor:
+    url("/cursors/1x/grab.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab.png") 1x,
+        url("/cursors/2x/grab.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(url("/cursors/1x/grab.png") 1x, url("/cursors/2x/grab.png") 2x) 16
+      16,
+    grab;
+}
+input[type="range"]:active::-moz-range-thumb {
+  cursor:
+    url("/cursors/1x/grabbing.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+button:disabled,
+[aria-disabled="true"] {
+  cursor:
+    url("/cursors/1x/not-allowed.png") 4 5,
+    not-allowed;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/not-allowed.png") 1x,
+        url("/cursors/2x/not-allowed.png") 2x
+      )
+      4 5,
+    not-allowed;
+  cursor:
+    image-set(
+        url("/cursors/1x/not-allowed.png") 1x,
+        url("/cursors/2x/not-allowed.png") 2x
+      )
+      4 5,
+    not-allowed;
+}
+input:not([type="range"], [type="checkbox"], [type="radio"]),
+textarea,
+[contenteditable="true"] {
+  cursor:
+    url("/cursors/1x/text.png") 16 16,
+    text;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/text.png") 1x,
+        url("/cursors/2x/text.png") 2x
+      )
+      16 16,
+    text;
+  cursor:
+    image-set(url("/cursors/1x/text.png") 1x, url("/cursors/2x/text.png") 2x) 16
+      16,
+    text;
 }
