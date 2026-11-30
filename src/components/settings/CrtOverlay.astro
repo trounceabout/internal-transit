@@ -1,7 +1,9 @@
 ---
 // CrtOverlay.astro — the CRT screen effect: layers laid over the whole window
 // that make the site look like it is on an old monitor. Strength is one number,
-// `--crt` (0 to 1), set on <html> from the visitor's setting (see
+// `--crt` (0 to 1), set on <html> from the visitor's setting; the scanlines,
+// grade and vignette read it in CSS, and the colour fringing's copy of it lives
+// in the SVG filter below (`data-crt-mix`, see settings.ts) (see
 // src/lib/settings.ts and the inline script in BaseLayout). The layers' styles
 // are in global.css ("CRT effect"). With the effect off (no data-crt on
 // <html>) the layers aren't rendered at all.
@@ -15,8 +17,8 @@
 
 <div class="crt" aria-hidden="true" transition:persist="crt">
   <!-- The colour fringing: red is shifted 1px left and blue 1px right, then the
-       three channels are put back together. The overlay's opacity (global.css)
-       decides how much of this shows over the page. -->
+       three channels are put back together. How much of this shows is set by the
+       feComposite at the end of the filter, not by the layer's opacity. -->
   <svg class="crt-filters" width="0" height="0" focusable="false">
     <filter
       id="crt-aberration"
@@ -68,7 +70,8 @@
 
 <script is:inline>
   // First paint: set the fringing strength from the saved --crt (settings.ts
-  // keeps it up to date after that). This element is persisted, so it runs once.
+  // keeps it up to date after that). Astro doesn't re-run an inline script whose
+  // text is already on the page, so this only runs on the first load.
   (function () {
     var s = parseFloat(
       document.documentElement.style.getPropertyValue("--crt"),

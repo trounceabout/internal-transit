@@ -537,6 +537,9 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
         if (!step) return;
         event.preventDefault();
         event.stopPropagation(); // shortcuts.ts also uses the arrow keys
+        // A held key would flip through the options (and queue a theme sweep)
+        // for every repeat; one press, one step.
+        if (event.repeat) return;
         const current = THEME_ORDER.indexOf(
           option.dataset.themeOption as ThemePref,
         );

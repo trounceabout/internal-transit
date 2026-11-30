@@ -193,8 +193,10 @@ export function initShortcuts() {
   // If nothing has focus (the visitor clicked blank space, or tabbed away), any
   // arrow key first brings back the action that was focused before, so the keys
   // keep working without having to hover a button. If focus is on some other
-  // control (a link, the theme toggle) or the restored button is out of view,
-  // the key keeps its normal job of scrolling the page. On a case study they're
+  // control (a link, the settings button), the key keeps its normal job of
+  // scrolling the page; so it does when the restored button is out of view,
+  // except on the Projects page, where the button is scrolled into view instead
+  // (see the focus call below). On a case study they're
   // also left alone past the Overview, where the page is for reading and a
   // focused button is just a leftover.
   document.addEventListener("keydown", (event) => {
@@ -217,10 +219,13 @@ export function initShortcuts() {
       // its bottom bar sits below the content, so in a short window it can be
       // off-screen: bring the focus back anyway (without scrolling to it).
       if (!target) return;
-      if (!isInView(target) && document.body.dataset.page !== "home") return;
-      // Just restore the focus; the next press moves along the list.
+      const visible = isInView(target);
+      if (!visible && document.body.dataset.page !== "home") return;
+      // Just restore the focus; the next press moves along the list. When the
+      // button is off-screen (Projects page only) let the browser scroll it into
+      // view: a focused button that can't be seen is worse than a page jump.
       event.preventDefault();
-      target.focus({ preventScroll: true });
+      target.focus({ preventScroll: visible });
       return;
     }
     const buttons = visibleActionButtons();

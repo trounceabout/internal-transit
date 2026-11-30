@@ -319,8 +319,8 @@
   }
 }
 
-/* Theme-toggle sweep, driven by the View Transitions API (see the click
-   handler in Footer.astro). The browser snapshots the page before and after
+/* Theme sweep, driven by the View Transitions API (see setTheme in
+   src/lib/theme.ts). The browser snapshots the page before and after
    the .dark class toggles into ::view-transition-old(root) and
    ::view-transition-new(root); overriding the default cross-fade with a
    clip-path keyframe reveals the new-theme screenshot as an expanding line
@@ -423,7 +423,7 @@ html[data-swap-in-place]::view-transition-group(project-bar) {
 }
 
 /* ─── Tooltips ───────────────────────────────────────────────────────────────
-   A tiny CSS-only tooltip for icon-only controls (social links, theme toggle).
+   A tiny CSS-only tooltip for icon-only controls (social links, settings button).
    Add `data-tooltip="Label"` to an element and it shows a small chip below it
    on hover and keyboard focus. No JavaScript, so it survives client-side
    navigations and the persisted header.
@@ -554,12 +554,6 @@ html[data-swap-in-place]::view-transition-group(project-bar) {
    everything, dialogs included, because it is "the screen", and let all clicks
    through. At 0 there is no data-crt attribute and nothing is rendered: these
    are full-window backdrop-filters, which are not free. */
-/* Isolating <body> keeps the blend and backdrop filters below compositing
-   against the page only, not the whole window (buttons.joshwcomeau.com does the
-   same with an isolated wrapper). */
-body {
-  isolation: isolate;
-}
 .crt {
   display: none;
 }

@@ -14,6 +14,12 @@ const darkQuery = () => window.matchMedia("(prefers-color-scheme: dark)");
 // sweep marker out from under a newer one.
 let latest: ViewTransition | null = null;
 
+// The theme a queued (not yet applied) change will switch to. The view
+// transition applies its change a frame later, so "what is the page showing?"
+// has to account for a change that is still waiting; otherwise two quick
+// changes (a held arrow key) could each decide they have nothing to do.
+let pendingDark: boolean | null = null;
+
 export function resolveDark(pref: ThemePref): boolean {
   if (pref === "system") return darkQuery().matches;
   return pref === "dark";
@@ -23,9 +29,15 @@ export function setTheme(pref: ThemePref) {
   setThemePref(pref);
   const root = document.documentElement;
   const goingDark = resolveDark(pref);
-  if (goingDark === root.classList.contains("dark")) return; // looks the same
+  const showingDark = pendingDark ?? root.classList.contains("dark");
+  if (goingDark === showingDark) return; // looks the same
 
-  const apply = () => root.classList.toggle("dark", goingDark);
+  // Reads the saved setting when it runs, not the value from when it was queued,
+  // so if several changes pile up the page always ends on the latest one.
+  const apply = () => {
+    pendingDark = null;
+    root.classList.toggle("dark", resolveDark(getThemePref()));
+  };
 
   // The View Transitions API snapshots the page before and after the
   // callback runs, so the .dark toggle inside it happens instantly and the
@@ -35,6 +47,7 @@ export function setTheme(pref: ThemePref) {
     apply();
     return;
   }
+  pendingDark = goingDark;
   root.dataset.themeSweepDirection = goingDark ? "dark" : "light";
   const transition = document.startViewTransition(apply);
   latest = transition;

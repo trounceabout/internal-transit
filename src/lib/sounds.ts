@@ -44,11 +44,21 @@ export function initSounds() {
       void loadPlayer().then((p) => p.playPress());
       // The release sound plays wherever the mouse comes up, even if it has
       // moved off the button, like a real button's release.
+      // A press can also end in pointercancel (e.g. dragging a link starts a
+      // native drag), which fires no pointerup; whichever comes first removes
+      // both listeners so a stale one can't play on some later mouse-up.
+      const end = new AbortController();
       window.addEventListener(
         "pointerup",
-        () => void loadPlayer().then((p) => p.playRelease()),
-        { once: true },
+        () => {
+          end.abort();
+          void loadPlayer().then((p) => p.playRelease());
+        },
+        { signal: end.signal },
       );
+      window.addEventListener("pointercancel", () => end.abort(), {
+        signal: end.signal,
+      });
     },
     true,
   );
