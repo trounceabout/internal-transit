@@ -1,0 +1,10 @@
+These cursor images are from "Pixelarticons Cursors Pro" (v1.1) by the creator of
+Pixelarticons, https://pixelarticons.com/free/svg-cursors/ .
+
+They are used here under that pack's license ("for personal and commercial use on
+your own devices and projects. Do not redistribute or resell the files
+themselves."). Do not copy them out of this project.
+
+Naming: "<name>.png" is the white cursor (used on the dark theme) and
+"<name>-dark.png" is the black one (used on the light theme).
+Hotspots are in src/styles/global.css ("Cursors").

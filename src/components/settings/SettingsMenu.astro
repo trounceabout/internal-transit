@@ -272,10 +272,6 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     height: 15px;
     margin: 0;
     background: transparent;
-    cursor: grab;
-  }
-  .settings-slider input:active {
-    cursor: grabbing;
   }
   .settings-slider input::-webkit-slider-runnable-track {
     height: 15px;
@@ -312,18 +308,6 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
       var(--portfolio-bg) 5px 6px
     );
   }
-  .settings-slider input::-webkit-slider-thumb {
-    cursor: grab;
-  }
-  .settings-slider input:active::-webkit-slider-thumb {
-    cursor: grabbing;
-  }
-  .settings-slider input::-moz-range-thumb {
-    cursor: grab;
-  }
-  .settings-slider input:active::-moz-range-thumb {
-    cursor: grabbing;
-  }
   .settings-slider input:focus {
     outline: none;
   }
@@ -345,7 +329,6 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     border: 0;
     border-radius: 6px;
     background-color: var(--portfolio-keycap);
-    cursor: pointer;
     transition: background-color 0.15s ease-out;
   }
   .settings-switch[aria-checked="true"] {
@@ -411,7 +394,6 @@ import { MoonStar } from "pixelarticons/react/MoonStar";
     background: transparent;
     color: var(--portfolio-muted);
     font: inherit;
-    cursor: pointer;
   }
   .settings-segment[aria-checked="true"] {
     color: var(--portfolio-bg);

@@ -641,3 +641,387 @@ html:not(.dark) .crt-vignette {
   background: radial-gradient(rgba(0, 0, 0, 0) 55%, rgb(70 52 36) 100%);
   opacity: calc(var(--crt, 0) * 0.3);
 }
+
+/* ─── Cursors ─────────────────────────────────────────────────────────────────
+   Pixelarticons Cursors Pro (see public/cursors/NOTICE.txt). The white cursors
+   are for the dark theme and the black ones ("-dark") for the light theme.
+   Each rule gives a plain url() first, then image-set() for a 2x image on
+   retina screens (Safari needs the -webkit- prefix); the two numbers after each
+   image are its hotspot (the pixel that does the pointing), which is the same
+   for the white and black versions. These are unlayered, so they win over
+   Tailwind's cursor-* classes on the same element. */
+
+/* Dark theme: white cursors. */
+html.dark {
+  cursor:
+    url("/cursors/1x/default.png") 6 4,
+    default;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/default.png") 1x,
+        url("/cursors/2x/default.png") 2x
+      )
+      6 4,
+    default;
+  cursor:
+    image-set(
+        url("/cursors/1x/default.png") 1x,
+        url("/cursors/2x/default.png") 2x
+      )
+      6 4,
+    default;
+}
+html.dark a[href],
+html.dark button,
+html.dark [role="button"],
+html.dark [role="radio"],
+html.dark [role="switch"],
+html.dark label,
+html.dark summary,
+html.dark select,
+html.dark .cursor-pointer {
+  cursor:
+    url("/cursors/1x/pointer.png") 12 4,
+    pointer;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/pointer.png") 1x,
+        url("/cursors/2x/pointer.png") 2x
+      )
+      12 4,
+    pointer;
+  cursor:
+    image-set(
+        url("/cursors/1x/pointer.png") 1x,
+        url("/cursors/2x/pointer.png") 2x
+      )
+      12 4,
+    pointer;
+}
+html.dark input[type="range"] {
+  cursor:
+    url("/cursors/1x/grab.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab.png") 1x,
+        url("/cursors/2x/grab.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(url("/cursors/1x/grab.png") 1x, url("/cursors/2x/grab.png") 2x) 16
+      16,
+    grab;
+}
+html.dark input[type="range"]:active {
+  cursor:
+    url("/cursors/1x/grabbing.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+html.dark input[type="range"]::-webkit-slider-thumb {
+  cursor:
+    url("/cursors/1x/grab.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab.png") 1x,
+        url("/cursors/2x/grab.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(url("/cursors/1x/grab.png") 1x, url("/cursors/2x/grab.png") 2x) 16
+      16,
+    grab;
+}
+html.dark input[type="range"]:active::-webkit-slider-thumb {
+  cursor:
+    url("/cursors/1x/grabbing.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+html.dark input[type="range"]::-moz-range-thumb {
+  cursor:
+    url("/cursors/1x/grab.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab.png") 1x,
+        url("/cursors/2x/grab.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(url("/cursors/1x/grab.png") 1x, url("/cursors/2x/grab.png") 2x) 16
+      16,
+    grab;
+}
+html.dark input[type="range"]:active::-moz-range-thumb {
+  cursor:
+    url("/cursors/1x/grabbing.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing.png") 1x,
+        url("/cursors/2x/grabbing.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+html.dark button:disabled,
+html.dark [aria-disabled="true"] {
+  cursor:
+    url("/cursors/1x/not-allowed.png") 4 5,
+    not-allowed;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/not-allowed.png") 1x,
+        url("/cursors/2x/not-allowed.png") 2x
+      )
+      4 5,
+    not-allowed;
+  cursor:
+    image-set(
+        url("/cursors/1x/not-allowed.png") 1x,
+        url("/cursors/2x/not-allowed.png") 2x
+      )
+      4 5,
+    not-allowed;
+}
+
+/* Light theme: black cursors. */
+html:not(.dark) {
+  cursor:
+    url("/cursors/1x/default-dark.png") 6 4,
+    default;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/default-dark.png") 1x,
+        url("/cursors/2x/default-dark.png") 2x
+      )
+      6 4,
+    default;
+  cursor:
+    image-set(
+        url("/cursors/1x/default-dark.png") 1x,
+        url("/cursors/2x/default-dark.png") 2x
+      )
+      6 4,
+    default;
+}
+html:not(.dark) a[href],
+html:not(.dark) button,
+html:not(.dark) [role="button"],
+html:not(.dark) [role="radio"],
+html:not(.dark) [role="switch"],
+html:not(.dark) label,
+html:not(.dark) summary,
+html:not(.dark) select,
+html:not(.dark) .cursor-pointer {
+  cursor:
+    url("/cursors/1x/pointer-dark.png") 12 4,
+    pointer;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/pointer-dark.png") 1x,
+        url("/cursors/2x/pointer-dark.png") 2x
+      )
+      12 4,
+    pointer;
+  cursor:
+    image-set(
+        url("/cursors/1x/pointer-dark.png") 1x,
+        url("/cursors/2x/pointer-dark.png") 2x
+      )
+      12 4,
+    pointer;
+}
+html:not(.dark) input[type="range"] {
+  cursor:
+    url("/cursors/1x/grab-dark.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab-dark.png") 1x,
+        url("/cursors/2x/grab-dark.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(
+        url("/cursors/1x/grab-dark.png") 1x,
+        url("/cursors/2x/grab-dark.png") 2x
+      )
+      16 16,
+    grab;
+}
+html:not(.dark) input[type="range"]:active {
+  cursor:
+    url("/cursors/1x/grabbing-dark.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing-dark.png") 1x,
+        url("/cursors/2x/grabbing-dark.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing-dark.png") 1x,
+        url("/cursors/2x/grabbing-dark.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+html:not(.dark) input[type="range"]::-webkit-slider-thumb {
+  cursor:
+    url("/cursors/1x/grab-dark.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab-dark.png") 1x,
+        url("/cursors/2x/grab-dark.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(
+        url("/cursors/1x/grab-dark.png") 1x,
+        url("/cursors/2x/grab-dark.png") 2x
+      )
+      16 16,
+    grab;
+}
+html:not(.dark) input[type="range"]:active::-webkit-slider-thumb {
+  cursor:
+    url("/cursors/1x/grabbing-dark.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing-dark.png") 1x,
+        url("/cursors/2x/grabbing-dark.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing-dark.png") 1x,
+        url("/cursors/2x/grabbing-dark.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+html:not(.dark) input[type="range"]::-moz-range-thumb {
+  cursor:
+    url("/cursors/1x/grab-dark.png") 16 16,
+    grab;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grab-dark.png") 1x,
+        url("/cursors/2x/grab-dark.png") 2x
+      )
+      16 16,
+    grab;
+  cursor:
+    image-set(
+        url("/cursors/1x/grab-dark.png") 1x,
+        url("/cursors/2x/grab-dark.png") 2x
+      )
+      16 16,
+    grab;
+}
+html:not(.dark) input[type="range"]:active::-moz-range-thumb {
+  cursor:
+    url("/cursors/1x/grabbing-dark.png") 16 20,
+    grabbing;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/grabbing-dark.png") 1x,
+        url("/cursors/2x/grabbing-dark.png") 2x
+      )
+      16 20,
+    grabbing;
+  cursor:
+    image-set(
+        url("/cursors/1x/grabbing-dark.png") 1x,
+        url("/cursors/2x/grabbing-dark.png") 2x
+      )
+      16 20,
+    grabbing;
+}
+html:not(.dark) button:disabled,
+html:not(.dark) [aria-disabled="true"] {
+  cursor:
+    url("/cursors/1x/not-allowed-dark.png") 4 5,
+    not-allowed;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/not-allowed-dark.png") 1x,
+        url("/cursors/2x/not-allowed-dark.png") 2x
+      )
+      4 5,
+    not-allowed;
+  cursor:
+    image-set(
+        url("/cursors/1x/not-allowed-dark.png") 1x,
+        url("/cursors/2x/not-allowed-dark.png") 2x
+      )
+      4 5,
+    not-allowed;
+}
+
+/* Text fields: one text cursor for both themes (white with a black outline). */
+input:not([type="range"], [type="checkbox"], [type="radio"]),
+textarea,
+[contenteditable="true"] {
+  cursor:
+    url("/cursors/1x/text.png") 16 16,
+    text;
+  cursor:
+    -webkit-image-set(
+        url("/cursors/1x/text.png") 1x,
+        url("/cursors/2x/text.png") 2x
+      )
+      16 16,
+    text;
+  cursor:
+    image-set(url("/cursors/1x/text.png") 1x, url("/cursors/2x/text.png") 2x) 16
+      16,
+    text;
+}
