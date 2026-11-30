@@ -1,0 +1,5 @@
+Push to PR
+
+---
+
+It's smooth on 4500. Also, mouse events work just fine there too
