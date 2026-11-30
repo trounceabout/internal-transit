@@ -62,8 +62,13 @@ import { HOME_HREF } from "@/data/links";
          absolutely positioned (main is `relative`) so the centered column above
          is untouched. It has no `shortcut` on purpose, so it can't clash with
          Enter; arrow keys can still focus it. Clicking it opens the secret
-         Asteroids game (AsteroidsOverlay, below), which finds this button by id. -->
-    <div data-animate class="absolute inset-x-0 bottom-4 flex justify-center">
+         Asteroids game (AsteroidsOverlay, below), which finds this button by id.
+         The game needs a keyboard, so the wrapper is hidden on touch devices
+         (see .secret-door in the styles below). -->
+    <div
+      data-animate
+      class="secret-door absolute inset-x-0 bottom-4 flex justify-center"
+    >
       <ActionButton id="play-asteroids" label="Have some fun" />
     </div>
   </main>
@@ -96,5 +101,21 @@ import { HOME_HREF } from "@/data/links";
   }
   :global(#play-asteroids:not(:focus)) {
     color: var(--portfolio-muted);
+  }
+
+  /* The game is keyboard-only for now, so on touch devices the button would lead
+     to something nobody can play: hide it. `hover: none` means the device's main
+     way of pointing can't hover, which is true of phones and tablets but not of
+     a laptop with a touchscreen (its mouse or trackpad can hover), so those keep
+     the button. Remove this rule once touch controls exist (issue #90).
+
+     display:none also takes the button out of the Tab order and the screen
+     reader tree, so nothing invisible can be focused. This selector beats
+     Tailwind's `flex` utility on the same element, because Astro's scoping
+     adds an attribute to it. */
+  @media (hover: none) {
+    .secret-door {
+      display: none;
+    }
   }
 </style>
