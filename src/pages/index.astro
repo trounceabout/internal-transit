@@ -5,12 +5,13 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ActionButton from "@/components/ActionButton.astro";
 import SocialLinks from "@/components/SocialLinks.astro";
+import AsteroidsOverlay from "@/components/asteroids/AsteroidsOverlay.astro";
 import { HOME_HREF } from "@/data/links";
 ---
 
 <BaseLayout title="Hi there" hideTopNav>
   <main
-    class="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col items-center justify-center gap-6 px-6 py-16 text-center"
+    class="relative mx-auto flex min-h-screen w-full max-w-[1200px] flex-col items-center justify-center gap-6 px-6 py-16 text-center"
   >
     <div class="flex flex-col items-center gap-4">
       <p
@@ -56,7 +57,25 @@ import { HOME_HREF } from "@/data/links";
     <div data-animate class="mt-10">
       <ActionButton label="Start" shortcut="enter" href={HOME_HREF} autofocus />
     </div>
+
+    <!-- Secret door: a quiet button pinned to the very bottom of <main>. It is
+         absolutely positioned (main is `relative`) so the centered column above
+         is untouched. It has no `shortcut` on purpose, so it can't clash with
+         Enter; arrow keys can still focus it. Clicking it opens the secret
+         Asteroids game (AsteroidsOverlay, below), which finds this button by id.
+         The game needs a keyboard, so the wrapper is hidden on touch devices
+         (see .secret-door in the styles below). -->
+    <div
+      data-animate
+      class="secret-door absolute inset-x-0 bottom-4 flex justify-center"
+    >
+      <ActionButton id="play-asteroids" label="Have some fun" />
+    </div>
   </main>
+
+  <!-- Sibling of <main> (not inside it) so the game can mark <main> inert
+       without disabling itself. -->
+  <AsteroidsOverlay />
 </BaseLayout>
 
 <style>
@@ -64,5 +83,39 @@ import { HOME_HREF } from "@/data/links";
     -webkit-mask: url("/cody-pixel-portrait-transparent.svg") center / contain
       no-repeat;
     mask: url("/cody-pixel-portrait-transparent.svg") center / contain no-repeat;
+  }
+
+  /* The secret button should be easy to miss: smaller (13px) and in the muted
+     "secondary" text color instead of full-strength ink.
+
+     :global() is needed because the button's element is rendered by the
+     ActionButton component, so Astro's style scoping can't see it from here.
+     The ID selector is specific enough to beat ActionButton's own text-base
+     and text-portfolio-ink classes.
+
+     The color rule only applies while the button is NOT focused: when it has
+     focus, ActionButton fills it with ink and flips the text to the page color,
+     and that has to keep working or the label would vanish. */
+  :global(#play-asteroids) {
+    font-size: 13px;
+  }
+  :global(#play-asteroids:not(:focus)) {
+    color: var(--portfolio-muted);
+  }
+
+  /* The game is keyboard-only for now, so on touch devices the button would lead
+     to something nobody can play: hide it. `hover: none` means the device's main
+     way of pointing can't hover, which is true of phones and tablets but not of
+     a laptop with a touchscreen (its mouse or trackpad can hover), so those keep
+     the button. Remove this rule once touch controls exist (issue #90).
+
+     display:none also takes the button out of the Tab order and the screen
+     reader tree, so nothing invisible can be focused. This selector beats
+     Tailwind's `flex` utility on the same element, because Astro's scoping
+     adds an attribute to it. */
+  @media (hover: none) {
+    .secret-door {
+      display: none;
+    }
   }
 </style>

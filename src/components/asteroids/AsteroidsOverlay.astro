@@ -1,0 +1,577 @@
+---
+// AsteroidsOverlay.astro — the secret game's full-screen layer, opened by the
+// "Have some fun" button on the start page (#play-asteroids).
+//
+// The whole easter egg lives here, in three layers:
+//  - This file is the SHELL and the screens around the game: the fade-in over
+//    the start page, the starfield, the dithered title with its Start button,
+//    the HUD, and the game-over screen with Play again. Esc fades it all out.
+//  - src/lib/asteroids/engine.ts is the GAME: ship, rocks, collisions, score.
+//    It draws onto the transparent game canvas and reports changes back here
+//    through two callbacks (onChange, onGameOver).
+//  - stars.ts, title.ts and palette.ts draw the backdrop, draw the logo, and
+//    read the site's color tokens.
+//
+// How it stays out of the site's way:
+//  - role="dialog" + aria-modal="true" + aria-hidden="false" while open is the
+//    exact signal src/lib/shortcuts.ts looks for (modalIsOpen()). While it is
+//    set, that file ignores every key, so Enter/arrows/Esc stop triggering
+//    page actions. Same trick as Lightbox.astro.
+//  - The start page's <main> is made `inert` while open, so Tab can't reach
+//    the buttons hidden behind the overlay.
+import ActionButton from "@/components/ActionButton.astro";
+---
+
+<div
+  id="asteroids"
+  class="asteroids-overlay bg-portfolio-bg fixed inset-0 z-50"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Asteroids"
+  aria-hidden="true"
+  tabindex="-1"
+>
+  <!-- The starfield. Its internal resolution is set in the script (a few CSS
+       pixels per canvas pixel) and CSS scales it up crisp. It's decoration, so
+       it's hidden from assistive tech. -->
+  <canvas
+    id="asteroids-stars"
+    class="asteroids-canvas absolute inset-0 h-full w-full"
+    aria-hidden="true"></canvas>
+
+  <!-- The game layer: the ship, rocks, bullets and wreckage, drawn every frame
+       by engine.ts. It sits above the stars and is transparent, so the stars show through. Same
+       pixel grid as the stars (the script sizes both together). -->
+  <canvas
+    id="asteroids-game"
+    class="asteroids-game absolute inset-0 h-full w-full"
+    aria-hidden="true"></canvas>
+
+  <!-- The title screen: the dithered logo and the Start button. `inert` keeps the
+       button unreachable (no focus, no clicks) until the title has finished
+       fading in; the script lifts it then. Clicking Start hides the whole group. -->
+  <div
+    id="asteroids-title-group"
+    class="asteroids-title-group absolute inset-0 flex flex-col items-center justify-center gap-12 px-6"
+    inert
+  >
+    <!-- The logo is a picture of text, so screen readers get the real text. -->
+    <h1 class="sr-only">Asteroids</h1>
+    <canvas
+      id="asteroids-title"
+      class="asteroids-title-canvas max-w-full"
+      aria-hidden="true"></canvas>
+    <ActionButton id="asteroids-start" label="Start" />
+  </div>
+
+  <!-- The HUD: score, level and lives along the top. It's plain DOM text (in the
+       site's mono font), updated by the script whenever the engine reports a
+       change. Lives are drawn as little ship outlines. Hidden until Start. -->
+  <div
+    id="asteroids-hud"
+    class="text-portfolio-muted absolute inset-x-0 top-4 flex items-center justify-between px-6 font-mono text-sm tracking-[1.5px] uppercase"
+    hidden
+  >
+    <span
+      >Score <span id="asteroids-score" class="text-portfolio-ink"></span></span
+    >
+    <span
+      >Level <span id="asteroids-level" class="text-portfolio-ink"></span></span
+    >
+    <span
+      id="asteroids-lives"
+      class="text-portfolio-accent flex items-center gap-1.5"
+      role="img"
+      aria-label="Lives"></span>
+  </div>
+
+  <!-- The game-over screen. Like the title group it starts `inert` and fades in
+       after a beat; the script lifts `inert` and focuses "Play again" when it's
+       up. `inert` only covers the fade, though: a key still held down from
+       playing is separately ignored once the button is live (see the
+       "held key" guard in the script).
+
+       Focus jumps straight to the button, which on its own would announce just
+       "Play again". Naming the group after the heading and describing it with
+       the score line makes a screen reader say "Game over" and the score too. -->
+  <div
+    id="asteroids-gameover"
+    class="asteroids-gameover absolute inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center"
+    role="group"
+    aria-labelledby="asteroids-gameover-title"
+    aria-describedby="asteroids-gameover-score"
+    inert
+    hidden
+  >
+    <h2
+      id="asteroids-gameover-title"
+      class="text-portfolio-ink font-mono text-3xl tracking-[6px] uppercase"
+    >
+      Game over
+    </h2>
+    <p
+      id="asteroids-gameover-score"
+      class="text-portfolio-muted font-mono text-sm tracking-[1.5px] uppercase"
+    >
+      Score <span id="asteroids-final" class="text-portfolio-ink"></span>
+    </p>
+    <ActionButton id="asteroids-restart" label="Play again" />
+  </div>
+
+  <!-- Hint line. The script swaps the text once the game starts. Plain text, not
+       an ActionButton: a focused button would "click" on Space, which is the
+       game's fire key. -->
+  <p
+    id="asteroids-hint"
+    class="text-portfolio-muted absolute inset-x-0 bottom-4 text-center font-mono text-sm"
+  >
+    Esc to exit
+  </p>
+</div>
+
+<style>
+  /* Closed by default. visibility:hidden (not display:none) keeps the element
+     measurable and takes it out of the Tab order; it flips back to visible the
+     moment we start fading in. */
+  .asteroids-overlay {
+    opacity: 0;
+    visibility: hidden;
+    /* A focused container would otherwise draw the browser's default outline
+       around the whole screen. */
+    outline: none;
+  }
+
+  /* Scale the tiny canvas up with hard edges, not smoothing: this is what makes
+     each canvas pixel a crisp square. Starts invisible; the script fades it in. */
+  .asteroids-canvas {
+    image-rendering: pixelated;
+    opacity: 0;
+  }
+
+  .asteroids-game {
+    image-rendering: pixelated;
+  }
+
+  /* The title canvas is scaled the same crisp way. Its width is set by the
+     script; height:auto keeps its proportions. */
+  .asteroids-title-canvas {
+    image-rendering: pixelated;
+    height: auto;
+  }
+
+  /* The title and game-over screens start invisible; the script fades them in. */
+  .asteroids-title-group,
+  .asteroids-gameover {
+    opacity: 0;
+  }
+</style>
+
+<script>
+  import { animate } from "motion";
+  import { prefersReducedMotion } from "@/lib/animations";
+  import { readPalette } from "@/lib/asteroids/palette";
+  import { makeStars, drawStars, type Star } from "@/lib/asteroids/stars";
+  import { drawTitle } from "@/lib/asteroids/title";
+  import {
+    startEngine,
+    type Engine,
+    type HudState,
+  } from "@/lib/asteroids/engine";
+
+  // What the hint line says on each screen.
+  const HINT_TITLE = "Esc to exit";
+  const HINT_PLAYING = "WASD or arrows to fly · Space to fire · Esc to exit";
+
+  // The word on the title screen. Every letter needs a glyph in title.ts.
+  const TITLE_TEXT = "Asteroids";
+
+  // The intro sequence, in seconds from the click. Each piece starts as the
+  // previous one nears its end, so it reads as one slow reveal:
+  //   0.0 - 1.5  the background fades in over the start page
+  //   0.8 - 2.8  the stars fade in
+  //   2.4 - 3.9  the title and Start button fade in
+  const FADE_IN_S = 1.5;
+  const STARS_DELAY_S = 0.8;
+  const STARS_FADE_S = 2;
+  const TITLE_DELAY_S = 2.4;
+  const TITLE_FADE_S = 1.5;
+  // The game-over screen waits a beat, then fades in.
+  const GAMEOVER_DELAY_S = 0.8;
+  const GAMEOVER_FADE_S = 0.6;
+  const FADE_OUT_S = 0.6;
+  // How many CSS pixels each canvas pixel covers. 3 gives chunky, Ship
+  // Miner-style stars; it's the one knob for how "pixelated" the game looks.
+  const PIXEL_SIZE = 3;
+  // Easing shared with the site's other reveals (see runFadeUpStagger).
+  const EASE = [0.22, 1, 0.36, 1] as const;
+
+  let isOpen = false;
+  // Remember what opened the game so closing can hand focus back to it.
+  let opener: HTMLElement | null = null;
+  // The fade currently running, so a quick Esc can cancel an unfinished fade-in.
+  let fade: ReturnType<typeof animate> | null = null;
+  let starsFade: ReturnType<typeof animate> | null = null;
+  let titleFade: ReturnType<typeof animate> | null = null;
+  let gameoverFade: ReturnType<typeof animate> | null = null;
+  // The running game, or null before Start and after the overlay closes.
+  let engine: Engine | null = null;
+  // "title" until the visitor presses Start, then "playing" until the game ends
+  // ("gameover"), and back to "playing" if they choose Play again.
+  let phase: "title" | "playing" | "gameover" = "title";
+  // Bumped on every open and close. A fade that finishes late checks it still
+  // matches, so a stale reveal can't grab focus after a close or reopen.
+  let run = 0;
+  // Space/Enter keys pressed down (a fresh, non-repeat keydown) while the game-over
+  // screen is showing. See the "held key" guard below.
+  const freshKeys = new Set<string>();
+  // Made once and reused, so the sky doesn't reshuffle on every open or resize.
+  const stars: Star[] = makeStars();
+
+  const overlay = () => document.getElementById("asteroids");
+  const starsCanvas = () =>
+    document.getElementById("asteroids-stars") as HTMLCanvasElement | null;
+  const titleGroup = () => document.getElementById("asteroids-title-group");
+  const titleCanvas = () =>
+    document.getElementById("asteroids-title") as HTMLCanvasElement | null;
+  const startButton = () => document.getElementById("asteroids-start");
+  const gameCanvas = () =>
+    document.getElementById("asteroids-game") as HTMLCanvasElement | null;
+  const setHint = (text: string) => {
+    const hint = document.getElementById("asteroids-hint");
+    if (hint) hint.textContent = text;
+  };
+
+  // Draws the logo and sets its on-screen size: one logo pixel = PIXEL_SIZE CSS
+  // pixels, the same chunkiness as the stars. (max-w-full in the markup lets it
+  // shrink on a narrow screen.)
+  function paintTitle() {
+    const canvas = titleCanvas();
+    if (!canvas) return;
+    drawTitle(canvas, TITLE_TEXT, readPalette().ink);
+    canvas.style.width = `${canvas.width * PIXEL_SIZE}px`;
+  }
+
+  const hud = () => document.getElementById("asteroids-hud");
+  const gameoverGroup = () => document.getElementById("asteroids-gameover");
+  const restartButton = () => document.getElementById("asteroids-restart");
+  const text = (id: string, value: string) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+  // Scores show as six digits, like an arcade cabinet: 000120.
+  const formatScore = (score: number) => String(score).padStart(6, "0");
+
+  // One little ship outline, as an SVG, for the lives readout. `currentColor`
+  // makes it take the accent color from the text color on its container.
+  const LIFE_ICON =
+    '<svg width="8" height="10" viewBox="0 0 8 10" fill="none" aria-hidden="true">' +
+    '<polygon points="4,0.5 7.5,9.5 0.5,9.5" stroke="currentColor" />' +
+    "</svg>";
+
+  // The engine calls this whenever the score, lives or level changes.
+  function updateHud(state: HudState) {
+    text("asteroids-score", formatScore(state.score));
+    text("asteroids-level", String(state.level));
+    const lives = document.getElementById("asteroids-lives");
+    if (lives) {
+      lives.innerHTML = LIFE_ICON.repeat(Math.max(0, state.lives));
+      lives.setAttribute(
+        "aria-label",
+        `${state.lives} ${state.lives === 1 ? "life" : "lives"} left`,
+      );
+    }
+  }
+
+  // The engine calls this when the last life is gone and the wreckage has
+  // settled. The rocks keep drifting behind the game-over screen, which fades in
+  // after a beat; "Play again" stays locked until it's fully visible.
+  function showGameOver(score: number) {
+    phase = "gameover";
+    freshKeys.clear();
+    setHint(HINT_TITLE);
+    text("asteroids-final", formatScore(score));
+    const group = gameoverGroup();
+    if (!group) return;
+    const myRun = run;
+    group.hidden = false;
+    group.inert = true;
+    group.style.opacity = "0";
+    const reveal = () => {
+      // Skip if the overlay was closed or the game restarted in the meantime.
+      if (myRun !== run || phase !== "gameover") return;
+      group.inert = false;
+      restartButton()?.focus({ preventScroll: true });
+    };
+    gameoverFade?.stop();
+    if (prefersReducedMotion()) {
+      group.style.opacity = "1";
+      reveal();
+      return;
+    }
+    gameoverFade = animate(
+      group,
+      { opacity: [0, 1] },
+      { duration: GAMEOVER_FADE_S, delay: GAMEOVER_DELAY_S, ease: "easeOut" },
+    );
+    gameoverFade.finished.then(reveal);
+  }
+
+  // Starts a fresh game on the game layer: the ship appears and the keys go
+  // live. Used by both Start and Play again.
+  function beginGame() {
+    phase = "playing";
+    setHint(HINT_PLAYING);
+    const hudEl = hud();
+    if (hudEl) hudEl.hidden = false;
+    const game = gameCanvas();
+    engine?.stop();
+    engine = game
+      ? startEngine(game, readPalette(), {
+          onChange: updateHud,
+          onGameOver: showGameOver,
+        })
+      : null;
+    // The button that was just pressed is about to vanish; put focus on the
+    // overlay so keys keep going to the game (and Space can't "click" a button).
+    overlay()?.focus({ preventScroll: true });
+  }
+
+  // The visitor pressed Start: the title disappears instantly (no fade).
+  function startGame() {
+    if (phase !== "title") return;
+    const group = titleGroup();
+    if (group) group.hidden = true;
+    beginGame();
+  }
+
+  // The visitor pressed Play again on the game-over screen.
+  function restartGame() {
+    if (phase !== "gameover") return;
+    gameoverFade?.stop();
+    const group = gameoverGroup();
+    if (group) group.hidden = true;
+    beginGame();
+  }
+
+  // Sizes the canvas to the window (in canvas pixels, not CSS pixels) and draws
+  // the stars. Setting width/height also clears the canvas, so a resize has to
+  // redraw, which is why this is one function used by both open and resize.
+  function paintStars() {
+    const canvas = starsCanvas();
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    canvas.width = Math.ceil(window.innerWidth / PIXEL_SIZE);
+    canvas.height = Math.ceil(window.innerHeight / PIXEL_SIZE);
+    drawStars(ctx, stars, canvas.width, canvas.height, readPalette().ink);
+
+    // The game layer must be exactly the same size so the two line up. (Setting
+    // its size also clears it; the running game redraws it every frame.)
+    const game = gameCanvas();
+    if (game) {
+      game.width = canvas.width;
+      game.height = canvas.height;
+    }
+  }
+  // The start page's content. The overlay is a sibling of <main>, not a child,
+  // so making <main> inert doesn't disable the overlay as well.
+  const page = () => document.querySelector<HTMLElement>("main");
+
+  function open() {
+    const el = overlay();
+    if (!el || isOpen) return;
+    isOpen = true;
+    opener = document.activeElement as HTMLElement | null;
+
+    // Flip the modal flag first so shortcuts.ts goes quiet right away (Enter
+    // pressed mid-fade must not navigate to /home).
+    el.setAttribute("aria-hidden", "false");
+    page()?.setAttribute("inert", "");
+    document.body.style.overflow = "hidden";
+    el.style.visibility = "visible";
+    // Move focus onto the (non-button) overlay so the keys go to the game.
+    el.focus({ preventScroll: true });
+
+    // Draw the stars and title now (re-reading the theme colors), but keep them
+    // invisible until their turn in the sequence.
+    paintStars();
+    paintTitle();
+    const canvas = starsCanvas();
+    const group = titleGroup();
+    const start = startButton();
+
+    // Every open starts on the title screen, with the Start button locked until
+    // the title has appeared.
+    phase = "title";
+    setHint(HINT_TITLE);
+    engine?.stop();
+    engine = null;
+    // Every open starts clean: no HUD, no game-over screen left from last time.
+    gameoverFade?.stop();
+    const hudEl = hud();
+    if (hudEl) hudEl.hidden = true;
+    const over = gameoverGroup();
+    if (over) over.hidden = true;
+    const myRun = ++run;
+    if (group) {
+      group.hidden = false;
+      group.inert = true;
+      group.style.opacity = "0";
+    }
+    // Called when the title is fully visible: unlock Start and focus it (so it
+    // shows its filled look and Enter/Space work straight away).
+    const revealStart = () => {
+      if (myRun !== run || phase !== "title" || !group) return;
+      group.inert = false;
+      start?.focus({ preventScroll: true });
+    };
+
+    fade?.stop();
+    starsFade?.stop();
+    titleFade?.stop();
+    if (prefersReducedMotion()) {
+      // No slow reveal for people who've asked for less motion: show it all.
+      el.style.opacity = "1";
+      if (canvas) canvas.style.opacity = "1";
+      if (group) group.style.opacity = "1";
+      revealStart();
+      return;
+    }
+    if (canvas) canvas.style.opacity = "0";
+    fade = animate(
+      el,
+      { opacity: [0, 1] },
+      { duration: FADE_IN_S, ease: EASE },
+    );
+    if (canvas) {
+      starsFade = animate(
+        canvas,
+        { opacity: [0, 1] },
+        { duration: STARS_FADE_S, delay: STARS_DELAY_S, ease: "easeOut" },
+      );
+    }
+    if (group) {
+      titleFade = animate(
+        group,
+        { opacity: [0, 1] },
+        { duration: TITLE_FADE_S, delay: TITLE_DELAY_S, ease: "easeOut" },
+      );
+      titleFade.finished.then(revealStart);
+    }
+  }
+
+  function close() {
+    const el = overlay();
+    if (!el || !isOpen) return;
+    isOpen = false;
+    run++;
+    // Stop the loop and key listeners now. The last frame stays on screen and
+    // fades out with the overlay.
+    engine?.stop();
+    engine = null;
+
+    const finish = () => {
+      el.style.visibility = "hidden";
+      el.style.opacity = "0";
+      el.setAttribute("aria-hidden", "true");
+      page()?.removeAttribute("inert");
+      document.body.style.overflow = "";
+      opener?.focus({ preventScroll: true });
+      opener = null;
+    };
+
+    fade?.stop();
+    starsFade?.stop();
+    titleFade?.stop();
+    gameoverFade?.stop();
+    if (prefersReducedMotion()) {
+      finish();
+      return;
+    }
+    // Fade out from wherever the fade-in had got to. finished resolves when done.
+    fade = animate(el, { opacity: 0 }, { duration: FADE_OUT_S, ease: EASE });
+    fade.finished.then(() => {
+      // If the visitor reopened it during the fade-out, leave it alone.
+      if (!isOpen) finish();
+    });
+  }
+
+  // One click listener for the page's lifetime. Delegated from document so it
+  // keeps working after client-side navigations replace the button.
+  document.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("#play-asteroids")) open();
+    else if (target?.closest("#asteroids-start")) startGame();
+    else if (target?.closest("#asteroids-restart")) restartGame();
+  });
+
+  // The "held key" guard. Imagine holding Space to fire when the last life goes:
+  // by the time "Play again" appears and takes focus, Space may still be down.
+  // Its auto-repeat keydowns would then land on the button, and letting go would
+  // click it, restarting the game by accident.
+  //
+  // So on the game-over screen a Space or Enter only counts if we saw it go
+  // DOWN here (a fresh, non-repeat keydown). A key that was already held from
+  // playing never gets one, so its repeats and its release are cancelled. The
+  // release is cancelled too because some browsers click on key-up for Space.
+  // A deliberate new press is untouched. Capture phase, so we act before the
+  // button's own handling.
+  const GUARDED_KEYS = new Set(["Space", "Enter"]);
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (!isOpen || phase !== "gameover" || !GUARDED_KEYS.has(event.code)) {
+        return;
+      }
+      if (!event.repeat) freshKeys.add(event.code);
+      else if (!freshKeys.has(event.code)) event.preventDefault();
+    },
+    true,
+  );
+  document.addEventListener(
+    "keyup",
+    (event) => {
+      if (!isOpen || phase !== "gameover" || !GUARDED_KEYS.has(event.code)) {
+        return;
+      }
+      // delete() reports whether the key was in the set: if not, it was held
+      // over from playing, so swallow its release.
+      if (!freshKeys.delete(event.code)) event.preventDefault();
+    },
+    true,
+  );
+
+  // Capture phase, so Esc is ours before anything else sees it. preventDefault
+  // marks the key as handled (shortcuts.ts skips defaultPrevented keys).
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (!isOpen || event.key !== "Escape") return;
+      event.preventDefault();
+      close();
+    },
+    true,
+  );
+
+  // Resizing the window clears the stars canvas, so redraw them to fit it. (The
+  // title is a fixed size and doesn't need it.)
+  window.addEventListener("resize", () => {
+    if (isOpen) paintStars();
+  });
+
+  // The page is about to be replaced (client-side navigation). Reset what lives
+  // outside the overlay: the overlay and <main> are swapped out, but <body>
+  // is not, and would stay scroll-locked.
+  document.addEventListener("astro:before-swap", () => {
+    if (!isOpen) return;
+    isOpen = false;
+    run++;
+    engine?.stop();
+    engine = null;
+    fade?.stop();
+    starsFade?.stop();
+    titleFade?.stop();
+    gameoverFade?.stop();
+    document.body.style.overflow = "";
+    opener = null;
+  });
+</script>
