@@ -350,8 +350,8 @@ const actions: NavAction[] = [
      horizontal scrollbar on narrow viewports. */
   .article-body :global(.ping-section--approach) {
     position: relative;
-    /* Twice the usual gap above it: the dot grid fades in across this extra room
-       (and up under the solution card), so it needs space to read. */
+    /* Twice the usual gap above it, to set the section off from the solution
+       card. */
     padding-top: calc(var(--ping-section-gap) * 2);
     padding-bottom: var(--ping-section-gap);
   }
@@ -396,13 +396,7 @@ const actions: NavAction[] = [
        348px - 50vw, but never less than 276px (= 324 - 48). The right side is the
        same sum (50vw - 648px), only when it is positive: the article already
        sits 24px from the edge when the window is narrow. */
-    /* It also starts above the section, tucked up under the bottom of the solution
-       card, and fades out going up. --grid-lift is how far up it reaches, and also
-       the length of that fade (the top mask stop below), so the dots are at full
-       strength exactly where the section itself begins. The solution card is
-       translucent at its bottom, so they show faintly through it. */
-    --grid-lift: 7.5rem; /* 120px */
-    top: calc(-1 * var(--grid-lift));
+    top: 0;
     bottom: 0;
     left: -1.5rem;
     right: -1.5rem;
@@ -417,9 +411,9 @@ const actions: NavAction[] = [
     );
     background-size: 24px 24px;
     /* Fades the grid out near all four edges instead of cutting off hard. The
-       side fades are 10% of the width, but top and bottom are fixed lengths (the
-       top one is --grid-lift, the bottom 60px): the section is now thousands of
-       pixels tall and 10% of that would be a very long fade. It is two gradients (one per axis) multiplied together via
+       side fades are 10% of the width, but top and bottom are a fixed 60px: the
+       section is now thousands of pixels tall and 10% of that would be a very
+       long fade. It is two gradients (one per axis) multiplied together via
        mask-composite: intersect, so a point only stays fully opaque where
        BOTH the horizontal and vertical fade are opaque (i.e. away from
        every edge at once). -webkit- variants are Safari's still-required
@@ -437,7 +431,7 @@ const actions: NavAction[] = [
       linear-gradient(
         to bottom,
         transparent 0,
-        rgba(0, 0, 0, 1) var(--grid-lift),
+        rgba(0, 0, 0, 1) 60px,
         rgba(0, 0, 0, 1) calc(100% - 60px),
         transparent 100%
       );
@@ -453,7 +447,7 @@ const actions: NavAction[] = [
       linear-gradient(
         to bottom,
         transparent 0,
-        rgba(0, 0, 0, 1) var(--grid-lift),
+        rgba(0, 0, 0, 1) 60px,
         rgba(0, 0, 0, 1) calc(100% - 60px),
         transparent 100%
       );
@@ -488,7 +482,7 @@ const actions: NavAction[] = [
         linear-gradient(
           to bottom,
           transparent 0,
-          rgba(0, 0, 0, 1) var(--grid-lift),
+          rgba(0, 0, 0, 1) 60px,
           rgba(0, 0, 0, 1) calc(100% - 60px),
           transparent 100%
         );
@@ -503,7 +497,7 @@ const actions: NavAction[] = [
         linear-gradient(
           to bottom,
           transparent 0,
-          rgba(0, 0, 0, 1) var(--grid-lift),
+          rgba(0, 0, 0, 1) 60px,
           rgba(0, 0, 0, 1) calc(100% - 60px),
           transparent 100%
         );
