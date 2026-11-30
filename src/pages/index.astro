@@ -5,12 +5,13 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ActionButton from "@/components/ActionButton.astro";
 import SocialLinks from "@/components/SocialLinks.astro";
+import AsteroidsOverlay from "@/components/asteroids/AsteroidsOverlay.astro";
 import { HOME_HREF } from "@/data/links";
 ---
 
 <BaseLayout title="Hi there" hideTopNav>
   <main
-    class="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col items-center justify-center gap-6 px-6 py-16 text-center"
+    class="relative mx-auto flex min-h-screen w-full max-w-[1200px] flex-col items-center justify-center gap-6 px-6 py-16 text-center"
   >
     <div class="flex flex-col items-center gap-4">
       <p
@@ -56,7 +57,20 @@ import { HOME_HREF } from "@/data/links";
     <div data-animate class="mt-10">
       <ActionButton label="Start" shortcut="enter" href={HOME_HREF} autofocus />
     </div>
+
+    <!-- Secret door: a quiet button pinned to the very bottom of <main>. It is
+         absolutely positioned (main is `relative`) so the centered column above
+         is untouched. It has no `shortcut` on purpose, so it can't clash with
+         Enter; arrow keys can still focus it. Clicking it opens the secret
+         Asteroids game (AsteroidsOverlay, below), which finds this button by id. -->
+    <div data-animate class="absolute inset-x-0 bottom-4 flex justify-center">
+      <ActionButton id="play-asteroids" label="Have some fun" />
+    </div>
   </main>
+
+  <!-- Sibling of <main> (not inside it) so the game can mark <main> inert
+       without disabling itself. -->
+  <AsteroidsOverlay />
 </BaseLayout>
 
 <style>
